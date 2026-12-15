@@ -15,12 +15,12 @@
     h1, h2, h3, h4, .font-display { font-family: 'Fredoka', sans-serif; }
     @keyframes float {
       0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-6px); }
+      50% { transform: translateY(-5px); }
     }
     @keyframes pulse-ring {
-      0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
-      100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+      0% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(225, 29, 72, 0); }
+      100% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
     }
     .avatar-float { animation: float 3.2s ease-in-out infinite; }
     .recording-pulse { animation: pulse-ring 1.4s infinite; }
@@ -84,7 +84,7 @@
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-3xl mx-auto px-4 py-5 pb-32">
+  <main class="max-w-3xl mx-auto px-4 py-5 pb-16">
 
     <!-- SCHERMATA CONFIGURAZIONE / IMPOSTAZIONI -->
     <section id="setupScreen" class="bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-7 max-w-xl mx-auto mt-2">
@@ -191,15 +191,24 @@
     </section>
 
     <!-- AREA DI STUDIO -->
-    <section id="appScreen" class="hidden space-y-5">
+    <section id="appScreen" class="hidden space-y-4">
 
-      <!-- BANNER TUTOR COMPATTO -->
+      <!-- BANNER TUTOR CON AVATAR CLICCABILE PER CAMBIARE PERSONAGGIO -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex items-center gap-3.5">
-        <div id="tutorAvatarContainer" class="w-16 h-16 rounded-2xl bg-indigo-50 overflow-hidden shrink-0 avatar-float border border-indigo-100 flex items-center justify-center">
-        </div>
+        <button type="button" onclick="openTutorSwitcher()" title="Clicca per cambiare Tutor"
+          class="relative group w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-50 shrink-0 avatar-float border-2 border-indigo-100 hover:border-indigo-400 transition cursor-pointer focus:outline-none">
+          <div id="tutorAvatarContainer" class="w-full h-full rounded-2xl overflow-hidden flex items-center justify-center"></div>
+          <span class="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-indigo-600 group-hover:bg-indigo-700 text-white text-[11px] flex items-center justify-center shadow-md border-2 border-white">
+            🔄
+          </span>
+        </button>
         <div class="flex-1">
-          <div class="flex items-center gap-2 mb-0.5">
-            <span id="tutorNameBadge" class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">Prof. Gufo</span>
+          <div class="flex flex-wrap items-center gap-2 mb-1">
+            <button type="button" onclick="openTutorSwitcher()"
+              class="px-2.5 py-0.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-extrabold transition flex items-center gap-1">
+              <span id="tutorNameBadge">Prof. Gufo</span>
+              <span class="text-[9px] opacity-75">▼</span>
+            </button>
             <span id="studentGradeBadge" class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-700 text-[11px] font-bold">5ª Elementare</span>
           </div>
           <p id="tutorSpeechBubble" class="text-slate-700 font-semibold text-xs sm:text-sm leading-relaxed">
@@ -208,12 +217,26 @@
         </div>
       </div>
 
+      <!-- PULSANTE MICROFONO IN PRIMO PIANO TRA TUTOR E AREA STUDIO -->
+      <div class="flex flex-col items-center">
+        <button type="button" id="globalMicBtn" onclick="handleGlobalMic()"
+          class="w-full sm:w-auto min-w-[260px] flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 via-pink-600 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-rose-200/70 border border-white/60 transition transform active:scale-[0.98]">
+          <span class="text-xl" id="globalMicIcon">🎙️</span>
+          <span id="globalMicLabel">Parla con il Tutor</span>
+        </button>
+
+        <!-- FUMETTO DIAGNOSTICA AUDIO -->
+        <div id="micHelpBubble" class="hidden mt-2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg text-center max-w-md">
+          <span id="micHelpText">Sblocca il microfono cliccando sul lucchetto 🔒 in alto!</span>
+        </div>
+      </div>
+
       <!-- BOX DI INSERIMENTO (SCOMPARE QUANDO C'È LA LEZIONE ATTIVA) -->
-      <div id="inputCard" class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3.5">
+      <div id="inputCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-indigo-100 space-y-3.5">
         <div class="flex items-center justify-between gap-2">
           <label class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Cosa studiamo oggi?</label>
           <select id="subjectSelect"
-            class="px-3 py-1 rounded-xl border border-indigo-200 bg-indigo-50/60 text-indigo-900 font-bold text-xs outline-none">
+            class="px-3 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 text-indigo-900 font-bold text-xs outline-none">
             <option value="Storia">🏛️ Storia</option>
             <option value="Geografia">🌍 Geografia</option>
             <option value="Scienze">🔬 Scienze</option>
@@ -225,7 +248,7 @@
         </div>
 
         <textarea id="topicInput" rows="2"
-          placeholder="Es. 'La vita di Napoleone', oppure fai una foto al libro o parla con il microfono..."
+          placeholder="Es. 'La vita di Napoleone', oppure fai una foto al libro o usa il microfono qui sopra..."
           class="w-full p-3 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-slate-800 font-medium text-sm resize-none"></textarea>
 
         <!-- ANTEPRIMA FOTO -->
@@ -236,7 +259,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-3">
-          <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs cursor-pointer transition">
+          <label class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs cursor-pointer transition">
             <span>📸</span> <span>Foto al libro</span>
             <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
           </label>
@@ -367,26 +390,11 @@
           </div>
         </div>
 
-        <!-- CHIUSURA LEZIONE -->
-        <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class="text-xl">📚</span>
-            <div class="text-left">
-              <h4 class="text-xs font-bold text-indigo-950">Lezione salvata nel tuo Diario!</h4>
-              <p class="text-[11px] text-slate-500">Per approfondire, usa pure il microfono in basso.</p>
-            </div>
-          </div>
-          <button onclick="startNewTopic()"
-            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
-            ✨ Nuovo argomento
-          </button>
-        </div>
-
-        <!-- CHAT DI APPROFONDIMENTO -->
+        <!-- CHAT DI APPROFONDIMENTO (SOPRA LA CHIUSURA LEZIONE) -->
         <div id="deepDiveContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3">
           <div id="chatMessages" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
           <div class="flex items-center gap-2">
-            <input type="text" id="followUpInput" placeholder="Fai una domanda (o parla con il microfono)..."
+            <input type="text" id="followUpInput" placeholder="Scrivi una domanda o usa il microfono in alto..."
               onkeydown="if(event.key==='Enter') sendFollowUpInput()"
               class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none text-xs font-medium" />
             <button onclick="sendFollowUpInput()"
@@ -396,28 +404,44 @@
           </div>
         </div>
 
+        <!-- CHIUSURA LEZIONE -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xl">📚</span>
+            <div class="text-left">
+              <h4 class="text-xs font-bold text-indigo-950">Lezione salvata nel tuo Diario!</h4>
+              <p class="text-[11px] text-slate-500">Premi il microfono in alto per fare altre domande.</p>
+            </div>
+          </div>
+          <button onclick="startNewTopic()"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
+            ✨ Nuovo argomento
+          </button>
+        </div>
+
       </div>
     </section>
   </main>
 
-  <!-- BARRA FISSA IN BASSO CON MICROFONO INTELLIGENTE -->
-  <div id="floatingMicBar" class="hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-3 px-4">
-    <div class="max-w-xs mx-auto flex flex-col items-center">
-      <!-- FUMETTO DIAGNOSTICA AUDIO -->
-      <div id="micHelpBubble" class="hidden bg-slate-900 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl shadow-lg mb-2 text-center pointer-events-auto">
-        <span id="micHelpText">Sblocca il microfono cliccando sul lucchetto 🔒 in alto!</span>
+  <!-- MODALE RAPIDA CAMBIO TUTOR (CLICCANDO SULL'AVATAR) -->
+  <div id="tutorSwitcherModal" onclick="if(event.target===this) closeTutorSwitcher()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-indigo-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-indigo-950">Scegli il tuo Tutor</h3>
+          <p class="text-xs text-slate-500">Con chi vuoi studiare adesso?</p>
+        </div>
+        <button onclick="closeTutorSwitcher()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 text-xs">✕</button>
       </div>
 
-      <button type="button" id="globalMicBtn" onclick="handleGlobalMic()"
-        class="pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-rose-500 via-pink-600 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-xl border-2 border-white transition transform active:scale-95">
-        <span class="text-lg" id="globalMicIcon">🎙️</span>
-        <span id="globalMicLabel">Parla con il Tutor</span>
-      </button>
+      <div class="grid grid-cols-2 gap-3" id="quickTutorGrid"></div>
     </div>
   </div>
 
   <!-- DIARIO LEZIONI -->
-  <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="historyModal" onclick="if(event.target===this) closeHistoryModal()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full max-h-[75vh] flex flex-col shadow-xl overflow-hidden border border-indigo-100">
       <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/50">
         <div>
@@ -440,6 +464,7 @@
     const TUTORS = {
       gufo: {
         name: "Prof. Gufo",
+        subtitle: "Saggio e gentile",
         img: "Gufo.png",
         altImg: "gufo.png",
         emoji: "🦉",
@@ -447,6 +472,7 @@
       },
       robot: {
         name: "Robo-Prof",
+        subtitle: "Super tecnologico",
         img: "robot.png",
         altImg: "Robot.png",
         emoji: "🤖",
@@ -454,6 +480,7 @@
       },
       esploratrice: {
         name: "Capitan Leo",
+        subtitle: "Avventuroso",
         img: "Leo.png",
         altImg: "leo.png",
         emoji: "🧭",
@@ -461,6 +488,7 @@
       },
       sofia: {
         name: "Maestra Sofia",
+        subtitle: "Dolce e paziente",
         img: "Sofia.png",
         altImg: "sofia.png",
         emoji: "👩‍🏫",
@@ -614,6 +642,64 @@
       });
     }
 
+    function renderTutorBanner(customMessage) {
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      const container = document.getElementById("tutorAvatarContainer");
+      container.innerHTML = `<img id="tutorAvatarImg" src="${tutorObj.img}" alt="${tutorObj.name}" class="w-full h-full object-cover" />`;
+      const imgEl = document.getElementById("tutorAvatarImg");
+      imgEl.onerror = () => {
+        if (!imgEl.dataset.triedAlt) {
+          imgEl.dataset.triedAlt = "true";
+          imgEl.src = tutorObj.altImg;
+        } else {
+          container.innerHTML = `<span class="text-4xl">${tutorObj.emoji}</span>`;
+        }
+      };
+
+      document.getElementById("tutorNameBadge").textContent = tutorObj.name;
+      if (customMessage) {
+        document.getElementById("tutorSpeechBubble").textContent = customMessage;
+      }
+      if (!state.currentLesson) {
+        document.getElementById("globalMicLabel").textContent = `Parla con ${tutorObj.name}`;
+      }
+    }
+
+    // MODALE RAPIDA CAMBIO TUTOR CLICCANDO SULL'AVATAR
+    function openTutorSwitcher() {
+      const grid = document.getElementById("quickTutorGrid");
+      grid.innerHTML = "";
+      Object.entries(TUTORS).forEach(([key, t]) => {
+        const isCurrent = state.tutor === key;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isCurrent
+          ? "p-3 rounded-2xl border-2 border-indigo-500 bg-indigo-50 flex flex-col items-center text-center transition"
+          : "p-3 rounded-2xl border-2 border-slate-100 hover:border-indigo-300 bg-slate-50/60 flex flex-col items-center text-center transition";
+        btn.innerHTML = `
+          <div class="w-16 h-16 rounded-2xl overflow-hidden bg-white shadow-sm mb-2 flex items-center justify-center border border-slate-100">
+            <img src="${t.img}" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='${t.altImg}';}else{this.outerHTML='<span class=\\'text-3xl\\'>${t.emoji}</span>';}" class="w-full h-full object-cover" />
+          </div>
+          <div class="font-bold text-xs text-slate-900">${t.name}</div>
+          <div class="text-[10px] text-slate-500">${t.subtitle}</div>
+        `;
+        btn.onclick = () => {
+          state.tutor = key;
+          persistProfile();
+          const msg = `Eccomi ${state.name}! Sono ${t.name}, continuiamo insieme!`;
+          renderTutorBanner(msg);
+          closeTutorSwitcher();
+          speakText(msg);
+        };
+        grid.appendChild(btn);
+      });
+      document.getElementById("tutorSwitcherModal").classList.remove("hidden");
+    }
+
+    function closeTutorSwitcher() {
+      document.getElementById("tutorSwitcherModal").classList.add("hidden");
+    }
+
     function openSetupModal() {
       populateVoices();
       document.getElementById("studentNameInput").value = state.name || "";
@@ -625,7 +711,6 @@
 
       document.getElementById("setupScreen").classList.remove("hidden");
       document.getElementById("appScreen").classList.add("hidden");
-      document.getElementById("floatingMicBar").classList.add("hidden");
     }
 
     function testSelectedVoice() {
@@ -661,26 +746,11 @@
     function showAppScreen() {
       document.getElementById("setupScreen").classList.add("hidden");
       document.getElementById("appScreen").classList.remove("hidden");
-      document.getElementById("floatingMicBar").classList.remove("hidden");
 
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
-      const container = document.getElementById("tutorAvatarContainer");
-      container.innerHTML = `<img id="tutorAvatarImg" src="${tutorObj.img}" alt="${tutorObj.name}" class="w-full h-full object-cover" />`;
-      const imgEl = document.getElementById("tutorAvatarImg");
-      imgEl.onerror = () => {
-        if (!imgEl.dataset.triedAlt) {
-          imgEl.dataset.triedAlt = "true";
-          imgEl.src = tutorObj.altImg;
-        } else {
-          container.innerHTML = `<span class="text-4xl">${tutorObj.emoji}</span>`;
-        }
-      };
-
-      document.getElementById("tutorNameBadge").textContent = tutorObj.name;
       document.getElementById("studentGradeBadge").textContent = state.grade;
       document.getElementById("headerSubtitle").textContent = `Tutor di ${state.name} • ${state.grade}`;
-      document.getElementById("tutorSpeechBubble").textContent =
-        `Ciao ${state.name}! Sono ${tutorObj.name}. Dimmi cosa dobbiamo studiare o fai una foto al libro!`;
+      renderTutorBanner(`Ciao ${state.name}! Sono ${tutorObj.name}. Dimmi cosa dobbiamo studiare o fai una foto al libro!`);
       updateStatsUI();
     }
 
@@ -767,8 +837,9 @@
       const btn = document.getElementById("globalMicBtn");
       btn.classList.remove("recording-pulse");
       document.getElementById("globalMicIcon").textContent = "🎙️";
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("globalMicLabel").textContent =
-        state.currentLesson ? "Fai una domanda a voce" : "Parla con il Tutor";
+        state.currentLesson ? "Fai una domanda a voce" : `Parla con ${tutorObj.name}`;
     }
 
     function showMicBubble(text) {
@@ -817,7 +888,7 @@
       const topic = document.getElementById("topicInput").value.trim();
       const subject = document.getElementById("subjectSelect").value;
       if (!topic && !state.imageBase64) {
-        return alert("Scrivi un argomento, premi il microfono in basso o scatta una foto al libro!");
+        return alert("Scrivi un argomento, premi il microfono qui sopra o scatta una foto al libro!");
       }
 
       window.speechSynthesis.cancel();
@@ -1121,17 +1192,6 @@ Restituisci SOLO JSON valido:
       window.open(`https://gemini.google.com/gem/storybook`, "_blank");
     }
 
-    function toggleDeepDiveChat() {
-      const box = document.getElementById("deepDiveContainer");
-      box.classList.remove("hidden");
-      const inp = document.getElementById("followUpInput");
-      inp.focus();
-      if (document.getElementById("chatMessages").children.length === 0) {
-        appendChatBubble("tutor", `Dimmi pure ${state.name}! Cosa vuoi approfondire su "${state.currentLesson.titolo}"?`);
-        speakText(`Dimmi pure ${state.name}! Cosa vuoi approfondire su questo argomento?`);
-      }
-    }
-
     function sendFollowUpInput() {
       const inp = document.getElementById("followUpInput");
       const text = inp.value.trim();
@@ -1182,8 +1242,9 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
       document.getElementById("topicInput").value = "";
       document.getElementById("inputCard").classList.remove("hidden");
       document.getElementById("lessonResult").classList.add("hidden");
-      document.getElementById("globalMicLabel").textContent = "Parla con il Tutor";
 
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      document.getElementById("globalMicLabel").textContent = `Parla con ${tutorObj.name}`;
       document.getElementById("tutorSpeechBubble").textContent =
         `Perfetto ${state.name}! Lezione salvata nel Diario 📚. Cosa studiamo adesso?`;
       window.scrollTo({ top: 0, behavior: "smooth" });
