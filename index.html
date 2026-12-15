@@ -36,7 +36,7 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200">
 
-  <!-- NOTIFICHE TOAST -->
+  <!-- NOTIFICA TOAST -->
   <div id="toastNotification" class="hidden fixed top-4 inset-x-4 z-50 max-w-sm mx-auto p-4 rounded-2xl bg-indigo-600 text-white shadow-2xl flex items-start gap-3 transform transition duration-300">
     <span class="text-2xl">📋</span>
     <div>
@@ -125,28 +125,28 @@
             <button type="button" onclick="selectTutor('gufo')" data-tutor="gufo"
               class="tutor-option p-2 rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 flex flex-col items-center text-center transition">
               <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
-                <img src="gufo.png" onerror="this.src='cfc25d4d3b8c.jpg'" class="w-full h-full object-cover" />
+                <img src="Gufo.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='gufo.png';}else{this.outerHTML='<span class=\'text-2xl\'>🦉</span>';}" class="w-full h-full object-cover" />
               </div>
               <span class="font-bold text-[10px] text-slate-800 leading-tight">Prof. Gufo</span>
             </button>
             <button type="button" onclick="selectTutor('robot')" data-tutor="robot"
               class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
               <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
-                <img src="robot.png" onerror="this.src='id-8555-5-image.jpg'" class="w-full h-full object-cover" />
+                <img src="robot.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='Robot.png';}else{this.outerHTML='<span class=\'text-2xl\'>🤖</span>';}" class="w-full h-full object-cover" />
               </div>
               <span class="font-bold text-[10px] text-slate-800 leading-tight">Robo-Prof</span>
             </button>
             <button type="button" onclick="selectTutor('esploratrice')" data-tutor="esploratrice"
               class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
               <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
-                <img src="leo.png" onerror="this.src='7e8fca3e-c8be-53d4-898a-dbfcde1a8843.jpg'" class="w-full h-full object-cover" />
+                <img src="Leo.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='leo.png';}else{this.outerHTML='<span class=\'text-2xl\'>🧭</span>';}" class="w-full h-full object-cover" />
               </div>
               <span class="font-bold text-[10px] text-slate-800 leading-tight">Capitan Leo</span>
             </button>
             <button type="button" onclick="selectTutor('sofia')" data-tutor="sofia"
               class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
               <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
-                <img src="sofia.png" onerror="this.src='9638f4-2-copy.jpg'" class="w-full h-full object-cover" />
+                <img src="Sofia.png" onerror="if(!this.dataset.t){this.dataset.t=1;this.src='sofia.png';}else{this.outerHTML='<span class=\'text-2xl\'>👩‍🏫</span>';}" class="w-full h-full object-cover" />
               </div>
               <span class="font-bold text-[10px] text-slate-800 leading-tight">Maestra Sofia</span>
             </button>
@@ -195,8 +195,7 @@
 
       <!-- BANNER TUTOR COMPATTO -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex items-center gap-3.5">
-        <div id="tutorAvatarContainer" class="w-16 h-16 rounded-2xl bg-indigo-50 overflow-hidden shrink-0 avatar-float border border-indigo-100">
-          <img id="tutorAvatarImg" src="gufo.png" onerror="this.src='cfc25d4d3b8c.jpg'" class="w-full h-full object-cover" />
+        <div id="tutorAvatarContainer" class="w-16 h-16 rounded-2xl bg-indigo-50 overflow-hidden shrink-0 avatar-float border border-indigo-100 flex items-center justify-center">
         </div>
         <div class="flex-1">
           <div class="flex items-center gap-2 mb-0.5">
@@ -300,13 +299,11 @@
 
         <!-- SCHEDA 2: ALLENAMENTO & QUIZ (UNITI) -->
         <div id="panel-quiz" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-5">
-          <!-- Parole Chiave -->
           <div>
             <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider mb-2.5">🔑 Parole Chiave da ricordare</h3>
             <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
 
-          <!-- Mini Quiz -->
           <div class="border-t border-slate-100 pt-4 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider">🎯 Mettiti alla prova!</h3>
@@ -385,7 +382,7 @@
           </button>
         </div>
 
-        <!-- CHAT DI APPROFONDIMENTO (SI APRE SOLO QUANDO ARIANNA FA DOMANDE) -->
+        <!-- CHAT DI APPROFONDIMENTO -->
         <div id="deepDiveContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3">
           <div id="chatMessages" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
           <div class="flex items-center gap-2">
@@ -443,26 +440,30 @@
     const TUTORS = {
       gufo: {
         name: "Prof. Gufo",
-        img: "gufo.png",
-        fallbackImg: "cfc25d4d3b8c.jpg",
+        img: "Gufo.png",
+        altImg: "gufo.png",
+        emoji: "🦉",
         personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che usa metafore chiare e fa sentire lo studente capace e intelligente"
       },
       robot: {
         name: "Robo-Prof",
         img: "robot.png",
-        fallbackImg: "id-8555-5-image.jpg",
+        altImg: "Robot.png",
+        emoji: "🤖",
         personality: "sei un robottino simpatico, curioso ed entusiasta che trasforma lo studio in una missione spaziale super divertente"
       },
       esploratrice: {
         name: "Capitan Leo",
-        img: "leo.png",
-        fallbackImg: "7e8fca3e-c8be-53d4-898a-dbfcde1a8843.jpg",
+        img: "Leo.png",
+        altImg: "leo.png",
+        emoji: "🧭",
         personality: "sei un esploratore allegro ed energico che tratta ogni argomento di scuola come una grande scoperta da fare insieme"
       },
       sofia: {
         name: "Maestra Sofia",
-        img: "sofia.png",
-        fallbackImg: "9638f4-2-copy.jpg",
+        img: "Sofia.png",
+        altImg: "sofia.png",
+        emoji: "👩‍🏫",
         personality: "sei una maestra giovane, dolce, sorridente e molto incoraggiante, che spiega con pazienza ed entusiasmo"
       }
     };
@@ -663,9 +664,17 @@
       document.getElementById("floatingMicBar").classList.remove("hidden");
 
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      const container = document.getElementById("tutorAvatarContainer");
+      container.innerHTML = `<img id="tutorAvatarImg" src="${tutorObj.img}" alt="${tutorObj.name}" class="w-full h-full object-cover" />`;
       const imgEl = document.getElementById("tutorAvatarImg");
-      imgEl.src = tutorObj.img;
-      imgEl.onerror = () => { imgEl.src = tutorObj.fallbackImg; };
+      imgEl.onerror = () => {
+        if (!imgEl.dataset.triedAlt) {
+          imgEl.dataset.triedAlt = "true";
+          imgEl.src = tutorObj.altImg;
+        } else {
+          container.innerHTML = `<span class="text-4xl">${tutorObj.emoji}</span>`;
+        }
+      };
 
       document.getElementById("tutorNameBadge").textContent = tutorObj.name;
       document.getElementById("studentGradeBadge").textContent = state.grade;
@@ -818,7 +827,7 @@
 
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       const systemPrompt = `Sei ${tutorObj.name}: ${tutorObj.personality}. Aiuti ${state.name} (${state.grade}) in ${subject}.
-Spiega in modo chiaro, avvincente e adatto alla 5ª elementare.
+Spiega in modo chiaro, avvincente e adatto alla ${state.grade}.
 Restituisci SOLO JSON valido:
 {
   "saluto_tutor": "Frase calorosa di incoraggiamento",
@@ -874,7 +883,7 @@ Restituisci SOLO JSON valido:
     }
 
     function renderLesson(lesson) {
-      document.getElementById("inputCard").classList.add("hidden"); // Nascondi box iniziale!
+      document.getElementById("inputCard").classList.add("hidden");
       document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor;
       document.getElementById("lessonTitle").textContent = lesson.titolo;
       document.getElementById("globalMicLabel").textContent = "Fai una domanda a voce";
@@ -1171,11 +1180,10 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
       state.currentLessonId = null;
       clearImage();
       document.getElementById("topicInput").value = "";
-      document.getElementById("inputCard").classList.remove("hidden"); // Torna visibile box iniziale!
+      document.getElementById("inputCard").classList.remove("hidden");
       document.getElementById("lessonResult").classList.add("hidden");
       document.getElementById("globalMicLabel").textContent = "Parla con il Tutor";
 
-      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("tutorSpeechBubble").textContent =
         `Perfetto ${state.name}! Lezione salvata nel Diario 📚. Cosa studiamo adesso?`;
       window.scrollTo({ top: 0, behavior: "smooth" });
