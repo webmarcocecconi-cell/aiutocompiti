@@ -330,7 +330,7 @@
                 class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition">
                 <span>🔊</span> <span>Leggi pagina</span>
               </button>
-              <button onclick="openOfficialGeminiStorybook()" title="Apre Gemini con il prompt già pronto"
+              <button onclick="openOfficialGeminiStorybook()" title="Apre direttamente lo Storybook ufficiale di Gemini (prompt copiato in memoria)"
                 class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
                 <span>✨</span> <span>Apri su Gemini</span>
               </button>
@@ -494,7 +494,6 @@
         }
       };
 
-      // Cerca prima su Wikipedia Italia, poi su Wikipedia Inglese
       return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
     }
 
@@ -1143,11 +1142,11 @@ Restituisci SOLO un JSON valido:
 
     function openOfficialGeminiStorybook() {
       if (!state.currentLesson) return;
-      const prompt = `Create a storybook about ${state.currentLesson.titolo} (${state.currentLesson.materia}), written in Italian for a ${state.grade} student named ${state.name}.`;
+      const prompt = `Crea uno storybook illustrato in italiano su "${state.currentLesson.titolo}" (${state.currentLesson.materia}), raccontato in modo avvincente e chiaro per ${state.name} (${state.grade}).`;
       if (navigator.clipboard) {
         navigator.clipboard.writeText(prompt).catch(() => {});
       }
-      window.open(`https://gemini.google.com/app?prompt=${encodeURIComponent(prompt)}`, "_blank");
+      window.open(`https://gemini.google.com/gem/storybook`, "_blank");
     }
 
     // FINE LEZIONE: APPROFONDIMENTO CHAT O CAMBIO ARGOMENTO
