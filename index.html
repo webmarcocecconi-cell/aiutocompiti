@@ -153,23 +153,33 @@
           </div>
         </div>
 
-        <!-- VOCE -->
-        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 space-y-2">
+        <!-- IMPOSTAZIONI VOCE (GOOGLE / BROWSER PREDEFINITA) -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-extrabold text-indigo-900 uppercase">🗣️ Voce di lettura</label>
-            <button type="button" onclick="testSelectedVoice()"
-              class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 transition">
+            <label class="text-xs font-extrabold text-indigo-900 uppercase">🗣️ Voce del Tutor</label>
+            <button type="button" onclick="testSelectedVoice()" id="testVoiceBtn"
+              class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 transition">
               ▶️ Prova voce
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <select id="voiceSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
-              <option value="">Voce automatica migliore</option>
+
+          <div>
+            <select id="voiceEngineSelect" onchange="toggleBrowserVoiceRow()"
+              class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-bold text-indigo-950 outline-none">
+              <option value="browser" selected>⚡ Voce Google / Browser (Gratuita, illimitata, PC e Mobile)</option>
+              <option value="gemini">✨ Voce Neurale AI Gemini (Espressiva, con limite giornaliero)</option>
             </select>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="voiceRateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
-              <option value="0.88">Velocità: Calma</option>
-              <option value="0.96" selected>Velocità: Naturale</option>
-              <option value="1.05">Velocità: Vivace</option>
+              <option value="0.90">Velocità: Calma</option>
+              <option value="0.98" selected>Velocità: Naturale</option>
+              <option value="1.08">Velocità: Vivace</option>
+            </select>
+            <select id="voiceSelect" title="Selezione voce dispositivo"
+              class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
+              <option value="">Voce automatica (Google italiano)</option>
             </select>
           </div>
         </div>
@@ -210,6 +220,9 @@
               <span class="text-[9px] opacity-75">▼</span>
             </button>
             <span id="studentGradeBadge" class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-700 text-[11px] font-bold">5ª Elementare</span>
+            <span id="speakingWaveBadge" class="hidden px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-700 text-[10px] font-extrabold animate-pulse">
+              🔊 Sta parlando...
+            </span>
           </div>
 
           <!-- FUMETTO DI CIÒ CHE HA DETTO ARIANNA -->
@@ -466,10 +479,19 @@
       "gemini-3-flash-preview"
     ];
 
+    const TTS_MODELS = [
+      "gemini-3.8-flash-tts",
+      "gemini-2.5-flash-preview-tts",
+      "gemini-3.1-flash-tts-preview"
+    ];
+
     const TUTORS = {
       gufo: {
         name: "Prof. Gufo",
         subtitle: "Saggio e gentile",
+        gender: "male",
+        geminiVoice: "Charon",
+        voiceDirection: "Recita in italiano con voce maschile calma, calda, saggia e paterna",
         img: "Gufo.png",
         altImg: "gufo.png",
         emoji: "🦉",
@@ -478,6 +500,9 @@
       robot: {
         name: "Robo-Prof",
         subtitle: "Super tecnologico",
+        gender: "male",
+        geminiVoice: "Fenrir",
+        voiceDirection: "Recita in italiano con voce maschile allegra, vivace, curiosa ed entusiasta",
         img: "robot.png",
         altImg: "Robot.png",
         emoji: "🤖",
@@ -486,6 +511,9 @@
       esploratrice: {
         name: "Capitan Leo",
         subtitle: "Avventuroso",
+        gender: "male",
+        geminiVoice: "Puck",
+        voiceDirection: "Recita in italiano con voce maschile giovane, sorridente, energica e avventurosa",
         img: "Leo.png",
         altImg: "leo.png",
         emoji: "🧭",
@@ -494,6 +522,9 @@
       sofia: {
         name: "Maestra Sofia",
         subtitle: "Dolce e paziente",
+        gender: "female",
+        geminiVoice: "Aoede",
+        voiceDirection: "Recita in italiano con voce femminile giovane, dolce, calda, espressiva e incoraggiante",
         img: "Sofia.png",
         altImg: "sofia.png",
         emoji: "👩‍🏫",
@@ -507,8 +538,9 @@
       tutor: "gufo",
       apiKey: "",
       voiceEnabled: true,
+      voiceEngine: "browser",
       selectedVoiceURI: "",
-      voiceRate: 0.96,
+      voiceRate: 0.98,
       stars: 0,
       history: [],
       imageBase64: null,
@@ -526,6 +558,21 @@
     let isRecording = false;
     let micPermissionGranted = false;
     let italianVoices = [];
+
+    let currentAudioEl = null;
+    let speechAbortToken = 0;
+    const ttsAudioCache = new Map();
+
+    // Sblocca l'audio su smartphone/tablet durante il tocco utente
+    function unlockAudioOnGesture() {
+      if ('speechSynthesis' in window) {
+        try {
+          const u = new SpeechSynthesisUtterance("");
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
 
     async function callGeminiWithFallback(payload) {
       let lastError = null;
@@ -550,6 +597,163 @@
       throw lastError || new Error("Tutti i modelli sono momentaneamente occupati.");
     }
 
+    function cleanTextForSpeech(raw) {
+      return String(raw || "")
+        .replace(/[*#_`~>]/g, "")
+        .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
+        .replace(/\b1ª\b/g, "prima")
+        .replace(/\b2ª\b/g, "seconda")
+        .replace(/\b3ª\b/g, "terza")
+        .replace(/\b4ª\b/g, "quarta")
+        .replace(/\b5ª\b/g, "quinta")
+        .replace(/\s+=\s+/g, " uguale ")
+        .replace(/\s+\+\s+/g, " più ")
+        .replace(/\s+×\s+/g, " per ")
+        .replace(/\s+÷\s+/g, " diviso ")
+        .replace(/•/g, ",")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function pcmToWavUrl(base64Data, mimeType) {
+      const binary = atob(base64Data);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+
+      if ((mimeType && mimeType.toLowerCase().includes("wav")) ||
+          (len >= 4 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46)) {
+        return URL.createObjectURL(new Blob([bytes], { type: "audio/wav" }));
+      }
+
+      let sampleRate = 24000;
+      if (mimeType) {
+        const rateMatch = mimeType.match(/rate=(\d+)/i);
+        if (rateMatch) sampleRate = parseInt(rateMatch[1], 10);
+      }
+
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = (sampleRate * numChannels * bitsPerSample) / 8;
+      const blockAlign = (numChannels * bitsPerSample) / 8;
+      const wavHeader = new ArrayBuffer(44);
+      const view = new DataView(wavHeader);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, "RIFF");
+      view.setUint32(4, 36 + len, true);
+      writeStr(8, "WAVE");
+      writeStr(12, "fmt ");
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeStr(36, "data");
+      view.setUint32(40, len, true);
+
+      return URL.createObjectURL(new Blob([wavHeader, bytes], { type: "audio/wav" }));
+    }
+
+    async function fetchGeminiNeuralAudio(cleanText, tutorObj) {
+      const cacheKey = `${tutorObj.geminiVoice}::${cleanText}`;
+      if (ttsAudioCache.has(cacheKey)) {
+        return ttsAudioCache.get(cacheKey);
+      }
+
+      const directedPrompt = `${tutorObj.voiceDirection}: "${cleanText}"`;
+      const payload = {
+        contents: [{ parts: [{ text: directedPrompt }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: {
+                voiceName: tutorObj.geminiVoice
+              }
+            }
+          }
+        }
+      };
+
+      for (const model of TTS_MODELS) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 9000);
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              signal: controller.signal
+            }
+          );
+          clearTimeout(timeoutId);
+          if (!res.ok) continue;
+
+          const data = await res.json();
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const audioPart = parts.find(p => p.inlineData && p.inlineData.data);
+          if (audioPart) {
+            const wavUrl = pcmToWavUrl(audioPart.inlineData.data, audioPart.inlineData.mimeType || "");
+            if (ttsAudioCache.size > 20) {
+              const firstKey = ttsAudioCache.keys().next().value;
+              URL.revokeObjectURL(ttsAudioCache.get(firstKey));
+              ttsAudioCache.delete(firstKey);
+            }
+            ttsAudioCache.set(cacheKey, wavUrl);
+            return wavUrl;
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
+    function setSpeakingUI(active, preparing = false) {
+      const badge = document.getElementById("speakingWaveBadge");
+      const explainBtn = document.getElementById("readExplainBtn");
+      if (badge) {
+        if (active || preparing) {
+          badge.textContent = preparing ? "🎙️ Preparo la voce..." : "🔊 Sta parlando...";
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      }
+      if (explainBtn) {
+        explainBtn.innerHTML = active
+          ? `<span>⏹️</span> <span>Ferma</span>`
+          : (preparing ? `<span>⏳</span> <span>Carico...</span>` : `<span>🔊</span> <span>Ascolta</span>`);
+      }
+    }
+
+    function stopAllSpeech() {
+      speechAbortToken++;
+      if (currentAudioEl) {
+        try {
+          currentAudioEl.pause();
+          currentAudioEl.currentTime = 0;
+        } catch (e) {}
+        currentAudioEl = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      setSpeakingUI(false, false);
+    }
+
+    function isCurrentlySpeaking() {
+      const audioPlaying = currentAudioEl && !currentAudioEl.paused && !currentAudioEl.ended;
+      const synthPlaying = ('speechSynthesis' in window) && window.speechSynthesis.speaking;
+      return Boolean(audioPlaying || synthPlaying);
+    }
+
     async function fetchWikipediaImage(queryIt, queryEn) {
       const searchWiki = async (lang, q) => {
         if (!q) return null;
@@ -567,19 +771,29 @@
       return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
     }
 
+    // POPOLAMENTO E PRIORITÀ VOCI (GOOGLE ITALIANO E VOCI NATURALI IN CIMA)
     function populateVoices() {
       if (!('speechSynthesis' in window)) return;
       const voices = window.speechSynthesis.getVoices();
-      italianVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
+      const rawIt = voices.filter(v => v.lang.toLowerCase().includes('it'));
+
+      const scoreVoice = (v) => {
+        const n = v.name.toLowerCase();
+        if (/natural|neural|online/i.test(n)) return 100;
+        if (/google/i.test(n)) return 90;
+        if (/alice|federica|luca|elsa|isabella|diego/i.test(n)) return 70;
+        return 20;
+      };
+      italianVoices = [...rawIt].sort((a, b) => scoreVoice(b) - scoreVoice(a));
 
       const select = document.getElementById("voiceSelect");
       if (!select) return;
       const prevVal = state.selectedVoiceURI || select.value;
-      select.innerHTML = `<option value="">Voce automatica migliore</option>`;
+      select.innerHTML = `<option value="">Voce automatica (Google italiano)</option>`;
       italianVoices.forEach(v => {
         const opt = document.createElement("option");
         opt.value = v.voiceURI;
-        opt.textContent = `${v.name} (${v.lang})`;
+        opt.textContent = v.name;
         if (v.voiceURI === prevVal) opt.selected = true;
         select.appendChild(opt);
       });
@@ -590,13 +804,141 @@
       populateVoices();
     }
 
-    function getActiveVoice() {
+    function getActiveBrowserVoice() {
       if (italianVoices.length === 0) populateVoices();
       if (state.selectedVoiceURI) {
         const chosen = italianVoices.find(v => v.voiceURI === state.selectedVoiceURI);
         if (chosen) return chosen;
       }
-      return italianVoices.find(v => /google|natural|neural|alice|federica|elsa/i.test(v.name)) || italianVoices[0] || null;
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      const naturalVoices = italianVoices.filter(v => /natural|neural|online/i.test(v.name));
+      if (naturalVoices.length > 0) {
+        if (tutorObj.gender === "male") {
+          const maleMatch = naturalVoices.find(v => /diego|giuseppe|cosimo|luca|marco/i.test(v.name));
+          if (maleMatch) return maleMatch;
+        } else {
+          const femaleMatch = naturalVoices.find(v => /elsa|isabella|alice|federica/i.test(v.name));
+          if (femaleMatch) return femaleMatch;
+        }
+        return naturalVoices[0];
+      }
+      const googleIt = italianVoices.find(v => /google/i.test(v.name));
+      if (googleIt) return googleIt;
+
+      return italianVoices[0] || null;
+    }
+
+    function speakWithBrowserChunked(cleanText, token, onEndCallback) {
+      if (!('speechSynthesis' in window)) {
+        setSpeakingUI(false, false);
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+
+      const rawChunks = cleanText
+        .split(/(?<=[.!?])\s+|\n+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      const chunks = rawChunks.length > 0 ? rawChunks : [cleanText];
+      const voice = getActiveBrowserVoice();
+      const baseRate = state.voiceRate || 0.98;
+      let idx = 0;
+
+      setSpeakingUI(true, false);
+
+      const speakNext = () => {
+        if (token !== speechAbortToken) return;
+        if (idx >= chunks.length) {
+          setSpeakingUI(false, false);
+          if (onEndCallback) onEndCallback();
+          return;
+        }
+
+        const sentence = chunks[idx++];
+        const u = new SpeechSynthesisUtterance(sentence);
+        window._currentUtterance = u;
+        u.lang = "it-IT";
+        if (voice) u.voice = voice;
+
+        const isQuestion = sentence.endsWith("?");
+        const isExclamation = sentence.endsWith("!");
+        u.rate = isExclamation ? Math.min(baseRate * 1.03, 1.15) : baseRate;
+        u.pitch = isQuestion ? 1.06 : (isExclamation ? 1.04 : 1.01);
+
+        u.onend = () => {
+          window._currentUtterance = null;
+          if (token !== speechAbortToken) return;
+          setTimeout(speakNext, 130);
+        };
+        u.onerror = () => {
+          window._currentUtterance = null;
+          if (token !== speechAbortToken) return;
+          setSpeakingUI(false, false);
+          if (onEndCallback) onEndCallback();
+        };
+
+        window.speechSynthesis.speak(u);
+      };
+
+      speakNext();
+    }
+
+    async function speakText(text, onEndCallback) {
+      if (!state.voiceEnabled) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+
+      stopAllSpeech();
+      const token = speechAbortToken;
+      const cleanText = cleanTextForSpeech(text);
+      if (!cleanText) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+
+      const useGeminiTTS = state.voiceEngine === "gemini" && state.apiKey && cleanText.length <= 1300;
+
+      if (useGeminiTTS) {
+        setSpeakingUI(false, true);
+        const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+        const wavUrl = await fetchGeminiNeuralAudio(cleanText, tutorObj);
+
+        if (token !== speechAbortToken) return;
+
+        if (wavUrl) {
+          const audio = new Audio(wavUrl);
+          currentAudioEl = audio;
+          audio.playbackRate = state.voiceRate || 0.98;
+
+          audio.onplay = () => {
+            if (token === speechAbortToken) setSpeakingUI(true, false);
+          };
+          audio.onended = () => {
+            if (currentAudioEl === audio) currentAudioEl = null;
+            setSpeakingUI(false, false);
+            if (token === speechAbortToken && onEndCallback) onEndCallback();
+          };
+          audio.onerror = () => {
+            if (currentAudioEl === audio) currentAudioEl = null;
+            if (token === speechAbortToken) {
+              speakWithBrowserChunked(cleanText, token, onEndCallback);
+            }
+          };
+
+          try {
+            await audio.play();
+            return;
+          } catch (playErr) {
+            currentAudioEl = null;
+          }
+        }
+      }
+
+      if (token === speechAbortToken) {
+        speakWithBrowserChunked(cleanText, token, onEndCallback);
+      }
     }
 
     (function initApp() {
@@ -607,6 +949,7 @@
           state = {
             ...state,
             ...parsed,
+            voiceEngine: parsed.voiceEngine || "browser",
             imageBase64: null,
             currentLesson: null,
             voiceChatHistory: [],
@@ -631,6 +974,7 @@
         tutor: state.tutor,
         apiKey: state.apiKey,
         voiceEnabled: state.voiceEnabled,
+        voiceEngine: state.voiceEngine,
         selectedVoiceURI: state.selectedVoiceURI,
         voiceRate: state.voiceRate,
         stars: state.stars,
@@ -691,7 +1035,6 @@
       }
     }
 
-    // MODALE RAPIDA CAMBIO TUTOR CLICCANDO SULL'AVATAR
     function openTutorSwitcher() {
       const grid = document.getElementById("quickTutorGrid");
       grid.innerHTML = "";
@@ -728,31 +1071,59 @@
       document.getElementById("tutorSwitcherModal").classList.add("hidden");
     }
 
+    function toggleBrowserVoiceRow() {
+      const engine = document.getElementById("voiceEngineSelect").value;
+      const sel = document.getElementById("voiceSelect");
+      if (engine === "gemini") {
+        sel.classList.add("opacity-60");
+      } else {
+        sel.classList.remove("opacity-60");
+      }
+    }
+
     function openSetupModal() {
       if (isRecording && recognition) recognition.stop();
-      window.speechSynthesis.cancel();
+      stopAllSpeech();
       populateVoices();
       document.getElementById("studentNameInput").value = state.name || "";
       document.getElementById("studentGradeInput").value = state.grade || "5ª Elementare";
       document.getElementById("apiKeyInput").value = state.apiKey || "";
+      document.getElementById("voiceEngineSelect").value = state.voiceEngine || "browser";
       document.getElementById("voiceSelect").value = state.selectedVoiceURI || "";
-      document.getElementById("voiceRateSelect").value = String(state.voiceRate || 0.96);
+      document.getElementById("voiceRateSelect").value = String(state.voiceRate || 0.98);
+      toggleBrowserVoiceRow();
       selectTutor(state.tutor || "gufo");
 
       document.getElementById("setupScreen").classList.remove("hidden");
       document.getElementById("appScreen").classList.add("hidden");
     }
 
-    function testSelectedVoice() {
+    async function testSelectedVoice() {
+      const tempEngine = document.getElementById("voiceEngineSelect").value;
       const tempURI = document.getElementById("voiceSelect").value;
-      const tempRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.96;
+      const tempRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.98;
+      const tempKey = document.getElementById("apiKeyInput").value.trim();
+
+      const prevEngine = state.voiceEngine;
       const prevURI = state.selectedVoiceURI;
       const prevRate = state.voiceRate;
+      const prevKey = state.apiKey;
+
+      state.voiceEngine = tempEngine;
       state.selectedVoiceURI = tempURI;
       state.voiceRate = tempRate;
-      speakText("Ciao! Questa è la mia voce. Insieme studieremo in modo chiaro e divertente!");
+      if (tempKey) state.apiKey = tempKey;
+
+      const btn = document.getElementById("testVoiceBtn");
+      btn.textContent = "⏳ Ascolto...";
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      await speakText(`Ciao! Sono ${tutorObj.name}. Questa è la mia voce, studieremo benissimo insieme!`);
+      btn.textContent = "▶️ Prova voce";
+
+      state.voiceEngine = prevEngine;
       state.selectedVoiceURI = prevURI;
       state.voiceRate = prevRate;
+      state.apiKey = prevKey;
     }
 
     function saveSetup() {
@@ -765,8 +1136,9 @@
       state.name = name;
       state.grade = grade;
       state.apiKey = apiKey;
+      state.voiceEngine = document.getElementById("voiceEngineSelect").value || "browser";
       state.selectedVoiceURI = document.getElementById("voiceSelect").value;
-      state.voiceRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.96;
+      state.voiceRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.98;
 
       persistProfile();
       showAppScreen();
@@ -784,35 +1156,10 @@
       updateStatsUI();
     }
 
-    function speakText(text, onEndCallback) {
-      if (!state.voiceEnabled || !('speechSynthesis' in window)) {
-        if (onEndCallback) onEndCallback();
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const cleanText = text.replace(/[*#_`]/g, "").replace(/\n\n/g, ". ");
-      const utterance = new SpeechSynthesisUtterance(cleanText);
-      window._currentUtterance = utterance;
-      utterance.lang = "it-IT";
-      const v = getActiveVoice();
-      if (v) utterance.voice = v;
-      utterance.rate = state.voiceRate || 0.96;
-      utterance.pitch = 1.03;
-      utterance.onend = () => {
-        window._currentUtterance = null;
-        if (onEndCallback) onEndCallback();
-      };
-      utterance.onerror = () => {
-        window._currentUtterance = null;
-        if (onEndCallback) onEndCallback();
-      };
-      window.speechSynthesis.speak(utterance);
-    }
-
     function readCurrentExplanation() {
       if (!state.currentLesson) return;
-      if (window.speechSynthesis.speaking) {
-        window.speechSynthesis.cancel();
+      if (isCurrentlySpeaking()) {
+        stopAllSpeech();
         return;
       }
       speakText(`${state.currentLesson.titolo}. ${state.currentLesson.spiegazione}`);
@@ -857,7 +1204,7 @@
           if (state.conversationTurns > 0) {
             state.conversationTurns = 0;
           } else {
-            showMicBubble("Non ho sentito nulla, riprova parlando verso il monitor!");
+            showMicBubble("Non ho sentito nulla, riprova parlando verso il microfono!");
           }
         }
       };
@@ -865,7 +1212,6 @@
       recognition.onend = () => stopRecordingUI();
     }
 
-    // CONVERSAZIONE NATURALE CON IL TUTOR PRIMA DELLA LEZIONE
     async function handleVoiceConversation(transcript) {
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       showStudentEcho(transcript);
@@ -931,11 +1277,9 @@ Restituisci SOLO JSON valido:
           }
           document.getElementById("topicInput").value = reply.argomento_pulito || transcript;
 
-          // Pronuncia il breve entusiasmo e lancia subito la lezione
           speakText(spoken);
-          setTimeout(() => generateLesson(), 600);
+          setTimeout(() => generateLesson(true), 600);
         } else {
-          // Chiacchierata naturale: parla e poi riapre automaticamente l'ascolto (fino a 3 turni)
           state.conversationTurns = (state.conversationTurns || 0) + 1;
           speakText(spoken, () => {
             if (state.conversationTurns < 4 && !state.currentLesson && recognition && !isRecording) {
@@ -950,7 +1294,6 @@ Restituisci SOLO JSON valido:
           });
         }
       } catch (err) {
-        // Risposta immediata di riserva se l'API è momentaneamente occupata
         const fallbackGreeting = `Ciao ${state.name}! Che bello sentirti! Allora dimmi, che cosa vogliamo studiare oggi? Come posso aiutarti con i compiti?`;
         document.getElementById("tutorSpeechBubble").textContent = fallbackGreeting;
         speakText(fallbackGreeting);
@@ -967,7 +1310,8 @@ Restituisci SOLO JSON valido:
         return;
       }
 
-      window.speechSynthesis.cancel();
+      stopAllSpeech();
+      unlockAudioOnGesture();
       state.conversationTurns = 0;
 
       try {
@@ -979,9 +1323,9 @@ Restituisci SOLO JSON valido:
         recognition.start();
       } catch (err) {
         if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
-          showMicBubble("Nessun microfono rilevato sul PC! Controlla il cavo USB del monitor.");
+          showMicBubble("Nessun microfono rilevato sul dispositivo! Controlla le impostazioni audio.");
         } else {
-          showMicBubble("Microfono bloccato: clicca Consenti in Chrome o verifica le impostazioni audio.");
+          showMicBubble("Microfono bloccato: clicca Consenti nel browser o verifica le impostazioni.");
         }
       }
     }
@@ -1038,7 +1382,7 @@ Restituisci SOLO JSON valido:
       document.getElementById("imagePreviewContainer").classList.add("hidden");
     }
 
-    async function generateLesson() {
+    async function generateLesson(fromVoice = false) {
       const topic = document.getElementById("topicInput").value.trim();
       const subject = document.getElementById("subjectSelect").value;
       if (!topic && !state.imageBase64) {
@@ -1047,7 +1391,10 @@ Restituisci SOLO JSON valido:
 
       state.conversationTurns = 0;
       if (isRecording && recognition) recognition.stop();
-      window.speechSynthesis.cancel();
+      if (!fromVoice) {
+        stopAllSpeech();
+        unlockAudioOnGesture();
+      }
       document.getElementById("loadingBox").classList.remove("hidden");
       document.getElementById("lessonResult").classList.add("hidden");
       document.getElementById("generateBtn").disabled = true;
@@ -1175,7 +1522,7 @@ Restituisci SOLO JSON valido:
               persistProfile();
               fb.textContent = `🎉 (+1 ⭐) ${q.spiegazione_risposta}`;
               fb.className = "text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
-              speakText("Bravissimo! Risposta esatta!");
+              speakText("Bravissima! Risposta esatta!");
             } else {
               btn.classList.add("bg-rose-100", "border-rose-400", "text-rose-900");
               fb.textContent = `💡 Quasi! ${q.spiegazione_risposta}`;
@@ -1331,6 +1678,10 @@ Restituisci SOLO JSON valido:
     function readCurrentStoryPage() {
       const page = state.currentLesson?.storybook?.pagine?.[state.currentStoryPage];
       if (!page) return;
+      if (isCurrentlySpeaking()) {
+        stopAllSpeech();
+        return;
+      }
       speakText(`${page.titolo_pagina}. ${page.testo}`);
     }
 
@@ -1373,6 +1724,7 @@ Restituisci SOLO JSON valido:
 
     async function askFollowUp(question) {
       if (!state.currentLesson) return;
+      unlockAudioOnGesture();
       document.getElementById("deepDiveContainer").classList.remove("hidden");
       appendChatBubble("user", question);
       const thinkingBubble = appendChatBubble("tutor", "Sto pensando... 🤔");
@@ -1393,7 +1745,7 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
 
     function startNewTopic() {
       if (isRecording && recognition) recognition.stop();
-      window.speechSynthesis.cancel();
+      stopAllSpeech();
       state.currentLesson = null;
       state.currentLessonId = null;
       state.voiceChatHistory = [];
