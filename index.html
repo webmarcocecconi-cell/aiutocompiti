@@ -436,6 +436,38 @@
   </div>
 
   <script>
+    const GEMINI_MODELS = [
+      "gemini-3.5-flash-lite",
+      "gemini-2.5-flash-lite",
+      "gemini-3-flash-preview"
+    ];
+
+    async function callGeminiWithFallback(payload) {
+      let lastError = null;
+      for (const model of GEMINI_MODELS) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+            return data.candidates[0].content.parts[0].text;
+          }
+          lastError = new Error(data.error?.message || `Errore su ${model}`);
+          // Se è un errore di chiave API invalida, interrompi subito senza provare altri modelli
+          if (res.status === 400 && /API key/i.test(lastError.message)) {
+            throw lastError;
+          }
+        } catch (err) {
+          lastError = err;
+          if (/API key/i.test(err.message)) throw err;
+        }
+      }
+      throw lastError || new Error("Tutti i modelli sono momentaneamente occupati.");
+    }
+
     const TUTORS = {
       gufo: {
         name: "Prof. Gufo",
@@ -673,7 +705,6 @@
       state.voiceEnabled = prev;
     }
 
-    // RICONOSCIMENTO VOCALE CON PULSANTE FISSO IN BASSO
     function initSpeechRecognition() {
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
@@ -695,12 +726,10 @@
 
       recognition.onresult = (e) => {
         const transcript = e.results[0][0].transcript;
-        // Se c'è già una lezione attiva, manda la domanda nella chat di approfondimento!
         if (state.currentLesson && !document.getElementById("lessonResult").classList.contains("hidden")) {
           document.getElementById("deepDiveContainer").classList.remove("hidden");
           askFollowUp(transcript);
         } else {
-          // Altrimenti compila l'argomento principale
           const inp = document.getElementById("topicInput");
           inp.value = inp.value ? `${inp.value} ${transcript}` : transcript;
         }
@@ -729,7 +758,6 @@
         state.currentLesson ? "Fai una domanda a voce" : "Parla con il Tutor";
     }
 
-    // GESTIONE FOTO LIBRO
     function handleImageUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -761,7 +789,7 @@
       document.getElementById("imagePreviewContainer").classList.add("hidden");
     }
 
-    // GENERAZIONE LEZIONE PRINCIPALE
+    // GENERAZIONE LEZIONE PRINCIPALE CON FALLBACK AUTOMATICO
     async function generateLesson() {
       const topic = document.getElementById("topicInput").value.trim();
       const subject = document.getElementById("subjectSelect").value;
@@ -804,18 +832,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       }
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { temperature: 0.5, responseMimeType: "application/json" }
-          })
+        const rawText = await callGeminiWithFallback({
+          contents: [{ parts }],
+          generationConfig: { temperature: 0.5, responseMimeType: "application/json" }
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || "Errore API");
 
-        const lessonData = JSON.parse(data.candidates[0].content.parts[0].text);
+        const lessonData = JSON.parse(rawText);
         lessonData.materia = subject;
         lessonData.data = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
         lessonData.id = Date.now();
@@ -823,9 +845,8 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
 
         state.currentLesson = lessonData;
         state.currentLessonId = lessonData.id;
-        state.stars = (state.stars || 0) + 2; // +2 stelline per nuova lezione studiata
+        state.stars = (state.stars || 0) + 2;
 
-        // Salvataggio automatico nello storico
         state.history = [lessonData, ...(state.history || [])].slice(0, 25);
         persistProfile();
 
@@ -947,7 +968,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       });
     }
 
-    // STORYBOOK ILLUSTRATO GENERATO DA GEMINI
+    // STORYBOOK ILLUSTRATO CON FALLBACK AUTOMATICO
     async function openStorybookTab() {
       switchTab("storybook");
       if (!state.currentLesson) return;
@@ -991,22 +1012,15 @@ Restituisci SOLO un JSON valido:
 }`;
 
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.65, responseMimeType: "application/json" }
-          })
+        const rawText = await callGeminiWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.65, responseMimeType: "application/json" }
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error("Errore generazione Storybook");
 
-        const storyData = JSON.parse(data.candidates[0].content.parts[0].text);
+        const storyData = JSON.parse(rawText);
         state.currentLesson.storybook = storyData;
         state.stars = (state.stars || 0) + 2;
 
-        // Aggiorna la lezione nello storico con lo Storybook salvato
         const idx = state.history.findIndex(item => item.id === state.currentLessonId);
         if (idx !== -1) state.history[idx].storybook = storyData;
         persistProfile();
@@ -1118,16 +1132,10 @@ Restituisci SOLO un JSON valido:
       try {
         const prompt = `Sei ${TUTORS[state.tutor].name} e aiuti ${state.name} (${state.grade}) sull'argomento "${state.currentLesson.titolo}".
 Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${question}"`;
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { temperature: 0.6 }
-          })
+        const ans = await callGeminiWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.6 }
         });
-        const data = await res.json();
-        const ans = data.candidates[0].content.parts[0].text;
         thinkingBubble.textContent = ans;
         speakText(ans);
       } catch (e) {
@@ -1144,7 +1152,6 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
       document.getElementById("lessonResult").classList.add("hidden");
       document.getElementById("globalMicLabel").textContent = "Parla con il Tutor";
 
-      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("tutorSpeechBubble").textContent =
         `Perfetto ${state.name}! La lezione precedente è salvata nel tuo diario 📚. Qual è il prossimo argomento che studiamo?`;
       window.scrollTo({ top: 0, behavior: "smooth" });
