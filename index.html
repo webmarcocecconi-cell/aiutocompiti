@@ -193,7 +193,7 @@
     <!-- AREA DI STUDIO -->
     <section id="appScreen" class="hidden space-y-4">
 
-      <!-- BANNER TUTOR CON AVATAR CLICCABILE PER CAMBIARE PERSONAGGIO -->
+      <!-- BANNER TUTOR CON AVATAR CLICCABILE E DIALOGO VOCALE -->
       <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex items-center gap-3.5">
         <button type="button" onclick="openTutorSwitcher()" title="Clicca per cambiare Tutor"
           class="relative group w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-indigo-50 shrink-0 avatar-float border-2 border-indigo-100 hover:border-indigo-400 transition cursor-pointer focus:outline-none">
@@ -202,7 +202,7 @@
             🔄
           </span>
         </button>
-        <div class="flex-1">
+        <div class="flex-1 min-w-0">
           <div class="flex flex-wrap items-center gap-2 mb-1">
             <button type="button" onclick="openTutorSwitcher()"
               class="px-2.5 py-0.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[11px] font-extrabold transition flex items-center gap-1">
@@ -211,8 +211,13 @@
             </button>
             <span id="studentGradeBadge" class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-700 text-[11px] font-bold">5ª Elementare</span>
           </div>
+
+          <!-- FUMETTO DI CIÒ CHE HA DETTO ARIANNA -->
+          <div id="studentVoiceEcho" class="hidden mb-1.5 inline-block px-2.5 py-0.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-semibold italic max-w-full truncate">
+          </div>
+
           <p id="tutorSpeechBubble" class="text-slate-700 font-semibold text-xs sm:text-sm leading-relaxed">
-            Ciao! Cosa studiamo oggi? Puoi scriverlo, fare una foto o parlarmi con il microfono!
+            Ciao! Cosa studiamo oggi? Premi il microfono per salutarmi o dimmi che compiti abbiamo!
           </p>
         </div>
       </div>
@@ -225,7 +230,7 @@
           <span id="globalMicLabel">Parla con il Tutor</span>
         </button>
 
-        <!-- FUMETTO DIAGNOSTICA AUDIO -->
+        <!-- FUMETTO DIAGNOSTICA / STATO AUDIO -->
         <div id="micHelpBubble" class="hidden mt-2 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-xl shadow-lg text-center max-w-md">
           <span id="micHelpText">Sblocca il microfono cliccando sul lucchetto 🔒 in alto!</span>
         </div>
@@ -248,7 +253,7 @@
         </div>
 
         <textarea id="topicInput" rows="2"
-          placeholder="Es. 'La vita di Napoleone', oppure fai una foto al libro o usa il microfono qui sopra..."
+          placeholder="Es. 'La vita di Napoleone', oppure fai una foto al libro o chiacchiera con il microfono qui sopra..."
           class="w-full p-3 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-slate-800 font-medium text-sm resize-none"></textarea>
 
         <!-- ANTEPRIMA FOTO -->
@@ -390,7 +395,7 @@
           </div>
         </div>
 
-        <!-- CHAT DI APPROFONDIMENTO (SOPRA LA CHIUSURA LEZIONE) -->
+        <!-- CHAT DI APPROFONDIMENTO -->
         <div id="deepDiveContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3">
           <div id="chatMessages" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
           <div class="flex items-center gap-2">
@@ -468,7 +473,7 @@
         img: "Gufo.png",
         altImg: "gufo.png",
         emoji: "🦉",
-        personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che usa metafore chiare e fa sentire lo studente capace e intelligente"
+        personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che parla come un vero professore premuroso e fa sentire lo studente capace"
       },
       robot: {
         name: "Robo-Prof",
@@ -476,7 +481,7 @@
         img: "robot.png",
         altImg: "Robot.png",
         emoji: "🤖",
-        personality: "sei un robottino simpatico, curioso ed entusiasta che trasforma lo studio in una missione spaziale super divertente"
+        personality: "sei un robottino simpatico, curioso ed entusiasta che parla in modo amichevole e trasforma lo studio in una bella missione"
       },
       esploratrice: {
         name: "Capitan Leo",
@@ -484,7 +489,7 @@
         img: "Leo.png",
         altImg: "leo.png",
         emoji: "🧭",
-        personality: "sei un esploratore allegro ed energico che tratta ogni argomento di scuola come una grande scoperta da fare insieme"
+        personality: "sei un giovane esploratore allegro ed energico che parla come un amico di avventure pronto a scoprire cose nuove"
       },
       sofia: {
         name: "Maestra Sofia",
@@ -492,7 +497,7 @@
         img: "Sofia.png",
         altImg: "sofia.png",
         emoji: "👩‍🏫",
-        personality: "sei una maestra giovane, dolce, sorridente e molto incoraggiante, che spiega con pazienza ed entusiasmo"
+        personality: "sei una maestra giovane, dolce, sorridente e molto calorosa, che parla come una vera maestra premurosa e incoraggiante"
       }
     };
 
@@ -512,11 +517,14 @@
       currentLessonId: null,
       currentStoryPage: 0,
       quizScore: 0,
-      quizAnswered: 0
+      quizAnswered: 0,
+      voiceChatHistory: [],
+      conversationTurns: 0
     };
 
     let recognition = null;
     let isRecording = false;
+    let micPermissionGranted = false;
     let italianVoices = [];
 
     async function callGeminiWithFallback(payload) {
@@ -596,7 +604,14 @@
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed, imageBase64: null, currentLesson: null };
+          state = {
+            ...state,
+            ...parsed,
+            imageBase64: null,
+            currentLesson: null,
+            voiceChatHistory: [],
+            conversationTurns: 0
+          };
         } catch (e) {}
       }
 
@@ -665,6 +680,17 @@
       }
     }
 
+    function showStudentEcho(text) {
+      const el = document.getElementById("studentVoiceEcho");
+      if (!text) {
+        el.classList.add("hidden");
+        el.textContent = "";
+      } else {
+        el.textContent = `${state.name}: «${text}»`;
+        el.classList.remove("hidden");
+      }
+    }
+
     // MODALE RAPIDA CAMBIO TUTOR CLICCANDO SULL'AVATAR
     function openTutorSwitcher() {
       const grid = document.getElementById("quickTutorGrid");
@@ -685,8 +711,10 @@
         `;
         btn.onclick = () => {
           state.tutor = key;
+          state.voiceChatHistory = [];
           persistProfile();
-          const msg = `Eccomi ${state.name}! Sono ${t.name}, continuiamo insieme!`;
+          showStudentEcho("");
+          const msg = `Ciao ${state.name}! Sono ${t.name}, cosa studiamo insieme oggi?`;
           renderTutorBanner(msg);
           closeTutorSwitcher();
           speakText(msg);
@@ -701,6 +729,8 @@
     }
 
     function openSetupModal() {
+      if (isRecording && recognition) recognition.stop();
+      window.speechSynthesis.cancel();
       populateVoices();
       document.getElementById("studentNameInput").value = state.name || "";
       document.getElementById("studentGradeInput").value = state.grade || "5ª Elementare";
@@ -750,20 +780,32 @@
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("studentGradeBadge").textContent = state.grade;
       document.getElementById("headerSubtitle").textContent = `Tutor di ${state.name} • ${state.grade}`;
-      renderTutorBanner(`Ciao ${state.name}! Sono ${tutorObj.name}. Dimmi cosa dobbiamo studiare o fai una foto al libro!`);
+      renderTutorBanner(`Ciao ${state.name}! Sono ${tutorObj.name}. Premi il microfono per salutarmi o dimmi che compiti abbiamo!`);
       updateStatsUI();
     }
 
-    function speakText(text) {
-      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+    function speakText(text, onEndCallback) {
+      if (!state.voiceEnabled || !('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
       window.speechSynthesis.cancel();
       const cleanText = text.replace(/[*#_`]/g, "").replace(/\n\n/g, ". ");
       const utterance = new SpeechSynthesisUtterance(cleanText);
+      window._currentUtterance = utterance;
       utterance.lang = "it-IT";
       const v = getActiveVoice();
       if (v) utterance.voice = v;
       utterance.rate = state.voiceRate || 0.96;
       utterance.pitch = 1.03;
+      utterance.onend = () => {
+        window._currentUtterance = null;
+        if (onEndCallback) onEndCallback();
+      };
+      utterance.onerror = () => {
+        window._currentUtterance = null;
+        if (onEndCallback) onEndCallback();
+      };
       window.speechSynthesis.speak(utterance);
     }
 
@@ -796,38 +838,150 @@
       };
 
       recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
+        const transcript = e.results[0][0].transcript.trim();
+        if (!transcript) return;
+
         if (state.currentLesson && !document.getElementById("lessonResult").classList.contains("hidden")) {
           document.getElementById("deepDiveContainer").classList.remove("hidden");
           askFollowUp(transcript);
         } else {
-          const inp = document.getElementById("topicInput");
-          inp.value = inp.value ? `${inp.value} ${transcript}` : transcript;
+          handleVoiceConversation(transcript);
         }
       };
 
       recognition.onerror = (e) => {
         stopRecordingUI();
         if (e.error === 'not-allowed') {
-          showMicBubble("Permesso bloccato! Clicca sul lucchetto 🔒 in alto a sinistra e attiva il microfono.");
+          showMicBubble("Permesso bloccato! Controlla il microfono nelle impostazioni di Chrome o Windows.");
         } else if (e.error === 'no-speech') {
-          showMicBubble("Non ho sentito nulla, riprova parlando vicino al microfono!");
+          if (state.conversationTurns > 0) {
+            state.conversationTurns = 0;
+          } else {
+            showMicBubble("Non ho sentito nulla, riprova parlando verso il monitor!");
+          }
         }
       };
 
       recognition.onend = () => stopRecordingUI();
     }
 
-    function handleGlobalMic() {
+    // CONVERSAZIONE NATURALE CON IL TUTOR PRIMA DELLA LEZIONE
+    async function handleVoiceConversation(transcript) {
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      showStudentEcho(transcript);
+      document.getElementById("tutorSpeechBubble").textContent = "Sto pensando... 🤔";
+      document.getElementById("globalMicLabel").textContent = `${tutorObj.name} sta rispondendo...`;
+
+      state.voiceChatHistory = [
+        ...(state.voiceChatHistory || []).slice(-4),
+        `${state.name}: "${transcript}"`
+      ];
+
+      const validSubjects = [
+        "Storia",
+        "Geografia",
+        "Scienze",
+        "Italiano e Grammatica",
+        "Matematica",
+        "Inglese",
+        "Altro"
+      ];
+
+      const prompt = `Sei ${tutorObj.name}: ${tutorObj.personality}.
+Stai parlando a voce con ${state.name} (${state.grade}).
+Cronologia breve della chiacchierata:
+${state.voiceChatHistory.join("\n")}
+
+Messaggio appena detto a voce da ${state.name}: "${transcript}"
+
+Decidi come comportarti come una persona reale e calorosa:
+1. Se ${state.name} ti saluta (es. "Ciao maestra", "Ciao Sofia", "Ciao prof", "Buongiorno"), chiede come stai, chiacchiera o dice solo che deve fare i compiti SENZA aver ancora detto quale argomento o materia studiare:
+   - Imposta "azione": "conversa".
+   - Scrivi una risposta parlata naturale, affettuosa e spontanea (massimo 2 frasi brevi), chiamandola per nome (${state.name}) e chiedendole cosa vuole studiare oggi o come puoi aiutarla con i compiti (es. "Ciao ${state.name}! Che bello sentirti! Allora dimmi, che cosa vogliamo studiare oggi? Come posso aiutarti con i compiti?").
+2. Se ${state.name} ha indicato un argomento di studio, un compito o una domanda scolastica (es. "Studiamo Napoleone", "Ciao Sofia, mi aiuti con le frazioni?", "I fiumi d'Italia", "Spiegami il ciclo dell'acqua"):
+   - Imposta "azione": "avvia_lezione".
+   - Scrivi una breve frase entusiasta in "risposta_vocale" (1 frase, es. "Perfetto ${state.name}! Prepariamo subito la lezione su questo argomento!").
+   - Scegli in "materia" la più adatta tra: ${validSubjects.join(", ")}.
+   - Scrivi in "argomento_pulito" l'argomento chiaro da studiare.
+
+Restituisci SOLO JSON valido:
+{
+  "azione": "conversa",
+  "risposta_vocale": "...",
+  "materia": "Altro",
+  "argomento_pulito": ""
+}`;
+
+      try {
+        const rawText = await callGeminiWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.7, responseMimeType: "application/json" }
+        });
+
+        const reply = JSON.parse(rawText);
+        const spoken = reply.risposta_vocale || `Ciao ${state.name}! Dimmi pure cosa studiamo oggi insieme!`;
+
+        state.voiceChatHistory.push(`${tutorObj.name}: "${spoken}"`);
+        document.getElementById("tutorSpeechBubble").textContent = spoken;
+
+        if (reply.azione === "avvia_lezione" && (reply.argomento_pulito || transcript)) {
+          state.conversationTurns = 0;
+          if (reply.materia && validSubjects.includes(reply.materia)) {
+            document.getElementById("subjectSelect").value = reply.materia;
+          }
+          document.getElementById("topicInput").value = reply.argomento_pulito || transcript;
+
+          // Pronuncia il breve entusiasmo e lancia subito la lezione
+          speakText(spoken);
+          setTimeout(() => generateLesson(), 600);
+        } else {
+          // Chiacchierata naturale: parla e poi riapre automaticamente l'ascolto (fino a 3 turni)
+          state.conversationTurns = (state.conversationTurns || 0) + 1;
+          speakText(spoken, () => {
+            if (state.conversationTurns < 4 && !state.currentLesson && recognition && !isRecording) {
+              setTimeout(() => {
+                if (!state.currentLesson && !isRecording) {
+                  try { recognition.start(); } catch (e) {}
+                }
+              }, 350);
+            } else {
+              state.conversationTurns = 0;
+            }
+          });
+        }
+      } catch (err) {
+        // Risposta immediata di riserva se l'API è momentaneamente occupata
+        const fallbackGreeting = `Ciao ${state.name}! Che bello sentirti! Allora dimmi, che cosa vogliamo studiare oggi? Come posso aiutarti con i compiti?`;
+        document.getElementById("tutorSpeechBubble").textContent = fallbackGreeting;
+        speakText(fallbackGreeting);
+      } finally {
+        stopRecordingUI();
+      }
+    }
+
+    async function handleGlobalMic() {
       if (!recognition) return alert("Il tuo browser non supporta il microfono vocale. Usa Google Chrome o Edge!");
       if (isRecording) {
+        state.conversationTurns = 0;
         recognition.stop();
-      } else {
-        window.speechSynthesis.cancel();
-        try {
-          recognition.start();
-        } catch(e) {
-          showMicBubble("Il microfono è occupato o non concesso. Controlla le impostazioni 🔒.");
+        return;
+      }
+
+      window.speechSynthesis.cancel();
+      state.conversationTurns = 0;
+
+      try {
+        if (!micPermissionGranted && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(track => track.stop());
+          micPermissionGranted = true;
+        }
+        recognition.start();
+      } catch (err) {
+        if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+          showMicBubble("Nessun microfono rilevato sul PC! Controlla il cavo USB del monitor.");
+        } else {
+          showMicBubble("Microfono bloccato: clicca Consenti in Chrome o verifica le impostazioni audio.");
         }
       }
     }
@@ -891,6 +1045,8 @@
         return alert("Scrivi un argomento, premi il microfono qui sopra o scatta una foto al libro!");
       }
 
+      state.conversationTurns = 0;
+      if (isRecording && recognition) recognition.stop();
       window.speechSynthesis.cancel();
       document.getElementById("loadingBox").classList.remove("hidden");
       document.getElementById("lessonResult").classList.add("hidden");
@@ -955,6 +1111,7 @@ Restituisci SOLO JSON valido:
 
     function renderLesson(lesson) {
       document.getElementById("inputCard").classList.add("hidden");
+      showStudentEcho("");
       document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor;
       document.getElementById("lessonTitle").textContent = lesson.titolo;
       document.getElementById("globalMicLabel").textContent = "Fai una domanda a voce";
@@ -1235,10 +1392,14 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
     }
 
     function startNewTopic() {
+      if (isRecording && recognition) recognition.stop();
       window.speechSynthesis.cancel();
       state.currentLesson = null;
       state.currentLessonId = null;
+      state.voiceChatHistory = [];
+      state.conversationTurns = 0;
       clearImage();
+      showStudentEcho("");
       document.getElementById("topicInput").value = "";
       document.getElementById("inputCard").classList.remove("hidden");
       document.getElementById("lessonResult").classList.add("hidden");
