@@ -12,9 +12,7 @@
       background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 50%, #F3E8FF 100%);
       min-height: 100vh;
     }
-    h1, h2, h3, .font-display {
-      font-family: 'Fredoka', sans-serif;
-    }
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
     @keyframes float {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
@@ -31,14 +29,10 @@
       color: white;
       box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
     }
-    ::-webkit-scrollbar { width: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #C7D2FE; border-radius: 999px; }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200">
 
-  <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-indigo-100 px-4 py-3 shadow-sm">
     <div class="max-w-4xl mx-auto flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -66,11 +60,9 @@
     </div>
   </header>
 
-  <!-- MAIN CONTAINER -->
   <main class="max-w-4xl mx-auto px-4 py-6 pb-24">
 
-    <!-- ONBOARDING / SETUP CARD -->
-    <section id="setupScreen" class="hidden bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-8 max-w-xl mx-auto mt-4">
+    <section id="setupScreen" class="bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-8 max-w-xl mx-auto mt-4">
       <div class="text-center mb-6">
         <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold uppercase tracking-wider mb-2">
           Benvenuto su Aiuto Compiti
@@ -84,4 +76,549 @@
           <div>
             <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Come ti chiami?</label>
             <input type="text" id="studentNameInput" placeholder="Es. Arianna"
-              class="w-
+              class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Che classe frequenti?</label>
+            <select id="studentGradeInput"
+              class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold bg-white">
+              <option value="1ª Elementare">1ª Elementare</option>
+              <option value="2ª Elementare">2ª Elementare</option>
+              <option value="3ª Elementare">3ª Elementare</option>
+              <option value="4ª Elementare">4ª Elementare</option>
+              <option value="5ª Elementare" selected>5ª Elementare</option>
+              <option value="1ª Media">1ª Media</option>
+              <option value="2ª Media">2ª Media</option>
+              <option value="3ª Media">3ª Media</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Scegli il tuo Tutor preferito:</label>
+          <div class="grid grid-cols-3 gap-3" id="tutorSelector">
+            <button type="button" onclick="selectTutor('gufo')" data-tutor="gufo"
+              class="tutor-option p-3 rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 flex flex-col items-center text-center transition">
+              <span class="text-3xl mb-1">🦉</span>
+              <span class="font-bold text-xs text-slate-800">Prof. Gufo</span>
+              <span class="text-[10px] text-slate-500">Saggio e gentile</span>
+            </button>
+            <button type="button" onclick="selectTutor('robot')" data-tutor="robot"
+              class="tutor-option p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
+              <span class="text-3xl mb-1">🤖</span>
+              <span class="font-bold text-xs text-slate-800">Robo-Prof</span>
+              <span class="text-[10px] text-slate-500">Super tecnologico</span>
+            </button>
+            <button type="button" onclick="selectTutor('esploratrice')" data-tutor="esploratrice"
+              class="tutor-option p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
+              <span class="text-3xl mb-1">🧭</span>
+              <span class="font-bold text-xs text-slate-800">Capitan Leo</span>
+              <span class="text-[10px] text-slate-500">Avventuroso</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
+          <label class="block text-xs font-extrabold text-amber-900 uppercase mb-1">
+            🔑 Chiave API gratuita Google AI Studio (per il genitore)
+          </label>
+          <p class="text-xs text-amber-800 mb-2">
+            Ottienila gratis su <a href="https://aistudio.google.com/apikey" target="_blank" class="underline font-bold">aistudio.google.com</a>. Viene salvata solo su questo dispositivo.
+          </p>
+          <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave che inizia con AIza..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white focus:border-amber-500 outline-none text-sm font-mono" />
+        </div>
+
+        <button onclick="saveSetup()"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition active:scale-[0.99]">
+          Iniziamo a studiare! 🚀
+        </button>
+      </div>
+    </section>
+
+    <section id="appScreen" class="hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 shadow-md border border-indigo-100 flex flex-col sm:flex-row items-center gap-4">
+        <div id="tutorAvatarContainer" class="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center shrink-0 avatar-float shadow-inner border border-indigo-200/60"></div>
+        <div class="flex-1 text-center sm:text-left">
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
+            <span id="tutorNameBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">Prof. Gufo</span>
+            <span id="studentGradeBadge" class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">5ª Elementare</span>
+          </div>
+          <p id="tutorSpeechBubble" class="text-slate-700 font-semibold text-sm sm:text-base leading-relaxed">
+            Ciao! Scegli una materia, scatta una foto al tuo libro o chiedimi a voce cosa dobbiamo studiare oggi!
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-indigo-100 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">1. Scegli la materia e fai la tua richiesta</label>
+          <select id="subjectSelect"
+            class="px-3.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 text-indigo-900 font-bold text-sm outline-none focus:border-indigo-500">
+            <option value="Storia">🏛️ Storia</option>
+            <option value="Geografia">🌍 Geografia</option>
+            <option value="Scienze">🔬 Scienze</option>
+            <option value="Italiano e Grammatica">📖 Italiano / Grammatica</option>
+            <option value="Matematica">➗ Matematica</option>
+            <option value="Inglese">🇬🇧 Inglese</option>
+            <option value="Altro">📚 Altra materia</option>
+          </select>
+        </div>
+
+        <textarea id="topicInput" rows="3"
+          placeholder="Scrivi qui l'argomento (es. 'Gli Egizi e le piramidi'), incolla un testo oppure usa il microfono o la fotocamera qui sotto..."
+          class="w-full p-4 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-slate-800 font-medium resize-none text-sm sm:text-base"></textarea>
+
+        <div id="imagePreviewContainer" class="hidden relative inline-block">
+          <img id="imagePreview" src="" alt="Pagina libro" class="max-h-40 rounded-2xl border-2 border-indigo-200 shadow-sm object-cover" />
+          <button onclick="clearImage()" title="Rimuovi foto"
+            class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-500 text-white font-bold text-xs shadow-md hover:bg-rose-600">✕</button>
+          <span class="block text-[11px] font-bold text-indigo-600 mt-1">📸 Pagina del libro pronta per essere spiegata!</span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex items-center gap-2">
+            <button type="button" id="micBtn" onclick="toggleSpeechRecognition()"
+              class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-sm transition">
+              <span id="micIcon">🎙️</span>
+              <span id="micText">Parla</span>
+            </button>
+
+            <label class="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-sm cursor-pointer transition">
+              <span>📸</span>
+              <span>Foto al libro</span>
+              <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
+            </label>
+          </div>
+
+          <button type="button" id="generateBtn" onclick="generateLesson()"
+            class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-sm sm:text-base shadow-md shadow-indigo-200 transition active:scale-[0.98]">
+            <span>✨ Spiegamelo!</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="loadingBox" class="hidden bg-white rounded-3xl p-8 text-center shadow-md border border-indigo-100 space-y-3">
+        <div class="inline-block text-4xl animate-bounce">🧠</div>
+        <h3 class="text-lg font-bold text-indigo-950">Sto leggendo e preparando la lezione...</h3>
+        <p class="text-sm text-slate-500">Sto creando una spiegazione semplice, le parole chiave e un mini quiz per te!</p>
+      </div>
+
+      <div id="lessonResult" class="hidden space-y-4">
+        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-indigo-100 grid grid-cols-3 gap-1.5">
+          <button onclick="switchTab('spiegazione')" id="tab-spiegazione"
+            class="tab-active py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5">
+            <span>📖</span> <span>Spiegazione</span>
+          </button>
+          <button onclick="switchTab('mappa')" id="tab-mappa"
+            class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1.5">
+            <span>🗺️</span> <span>Parole Chiave</span>
+          </button>
+          <button onclick="switchTab('quiz')" id="tab-quiz"
+            class="py-2.5 px-3 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1.5">
+            <span>🎯</span> <span>Mini Quiz</span>
+          </button>
+        </div>
+
+        <div id="panel-spiegazione" class="bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 id="lessonTitle" class="text-xl sm:text-2xl font-bold text-indigo-950">Titolo Lezione</h2>
+            <button onclick="readCurrentExplanation()"
+              class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-xs transition">
+              <span>🔊</span> <span id="readBtnText">Ascolta</span>
+            </button>
+          </div>
+          <div id="explanationContent" class="text-slate-700 text-base leading-relaxed space-y-3"></div>
+
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+            <button onclick="askFollowUp('Puoi farmi un esempio ancora più semplice della vita di tutti i giorni?')"
+              class="px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+              💡 Fammi un esempio pratico
+            </button>
+            <button onclick="askFollowUp('Quali sono le 3 cose fondamentali da ricordare se la maestra me lo chiede all’interrogazione?')"
+              class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+              🎓 Cosa chiede la maestra?
+            </button>
+          </div>
+          <div id="followUpBox" class="hidden p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-sm text-slate-800 leading-relaxed"></div>
+        </div>
+
+        <div id="panel-mappa" class="hidden bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-indigo-950">🗺️ I concetti chiave da memorizzare</h3>
+            <span class="text-xs font-bold text-indigo-500">Perfetti per ripetere!</span>
+          </div>
+          <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <div id="panel-quiz" class="hidden bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-indigo-950">🎯 Mettiti alla prova!</h3>
+            <span id="quizScoreBadge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">0 / 3 risposte</span>
+          </div>
+          <div id="quizContainer" class="space-y-5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TUTORS = {
+      gufo: {
+        name: "Prof. Gufo",
+        personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che usa metafore chiare e fa sentire lo studente capace e intelligente",
+        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><circle cx="50" cy="54" r="34" fill="#7C3AED"/><ellipse cx="50" cy="62" rx="22" ry="20" fill="#EDE9FE"/><polygon points="22,30 32,14 40,28" fill="#6D28D9"/><polygon points="78,30 68,14 60,28" fill="#6D28D9"/><circle cx="38" cy="45" r="11" fill="#FFF" stroke="#4C1D95" stroke-width="2.5"/><circle cx="62" cy="45" r="11" fill="#FFF" stroke="#4C1D95" stroke-width="2.5"/><line x1="49" y1="45" x2="51" y2="45" stroke="#4C1D95" stroke-width="3"/><circle cx="39" cy="45" r="4.5" fill="#1E1B4B"/><circle cx="61" cy="45" r="4.5" fill="#1E1B4B"/><circle cx="40.5" cy="43.5" r="1.5" fill="#FFF"/><circle cx="62.5" cy="43.5" r="1.5" fill="#FFF"/><polygon points="46,52 54,52 50,60" fill="#F59E0B"/><polygon points="28,16 50,8 72,16 50,24" fill="#1E1B4B"/></svg>`
+      },
+      robot: {
+        name: "Robo-Prof",
+        personality: "sei un robottino simpatico, curioso ed entusiasta che trasforma lo studio in una missione spaziale super divertente",
+        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><line x1="50" y1="10" x2="50" y2="22" stroke="#4F46E5" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#F43F5E"/><rect x="22" y="22" width="56" height="48" rx="14" fill="#3B82F6"/><rect x="29" y="30" width="42" height="24" rx="8" fill="#0F172A"/><circle cx="40" cy="42" r="5" fill="#38BDF8"/><circle cx="60" cy="42" r="5" fill="#38BDF8"/><path d="M 41 60 Q 50 66 59 60" stroke="#FFF" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="14" y="38" width="8" height="16" rx="4" fill="#6366F1"/><rect x="78" y="38" width="8" height="16" rx="4" fill="#6366F1"/></svg>`
+      },
+      esploratrice: {
+        name: "Capitan Leo",
+        personality: "sei un esploratore allegro ed energico che tratta ogni argomento di scuola come una grande scoperta da fare insieme",
+        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><circle cx="50" cy="54" r="30" fill="#FBBF24"/><path d="M 16 40 Q 50 26 84 40 L 76 24 Q 50 16 24 24 Z" fill="#D97706"/><ellipse cx="50" cy="40" rx="36" ry="6" fill="#B45309"/><circle cx="40" cy="52" r="4" fill="#1E293B"/><circle cx="60" cy="52" r="4" fill="#1E293B"/><path d="M 40 65 Q 50 74 60 65" stroke="#92400E" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="4" fill="#F87171" opacity="0.6"/><circle cx="67" cy="60" r="4" fill="#F87171" opacity="0.6"/></svg>`
+      }
+    };
+
+    let state = {
+      name: "", grade: "5ª Elementare", tutor: "gufo", apiKey: "",
+      voiceEnabled: true, imageBase64: null, imageMimeType: null,
+      currentLesson: null, quizScore: 0, quizAnswered: 0
+    };
+
+    let recognition = null;
+    let isRecording = false;
+    let preferredVoice = null;
+
+    function loadBestItalianVoice() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      const itVoices = voices.filter(v => v.lang.toLowerCase().includes('it'));
+      if (itVoices.length === 0) return;
+      preferredVoice = itVoices.find(v => /google|natural|neural|alice|federica|elsa/i.test(v.name)) || itVoices[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = loadBestItalianVoice;
+      loadBestItalianVoice();
+    }
+
+    (function initApp() {
+      const saved = localStorage.getItem("aiuto_compiti_profile");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed, imageBase64: null, currentLesson: null };
+        } catch (e) {}
+      }
+      if (!state.apiKey || !state.name) {
+        openSetupModal();
+      } else {
+        showAppScreen();
+      }
+      initSpeechRecognition();
+    })();
+
+    function selectTutor(tutorKey) {
+      state.tutor = tutorKey;
+      document.querySelectorAll(".tutor-option").forEach(btn => {
+        if (btn.dataset.tutor === tutorKey) {
+          btn.classList.add("border-indigo-500", "bg-indigo-50/70");
+          btn.classList.remove("border-slate-200");
+        } else {
+          btn.classList.remove("border-indigo-500", "bg-indigo-50/70");
+          btn.classList.add("border-slate-200");
+        }
+      });
+    }
+
+    function openSetupModal() {
+      document.getElementById("studentNameInput").value = state.name || "";
+      document.getElementById("studentGradeInput").value = state.grade || "5ª Elementare";
+      document.getElementById("apiKeyInput").value = state.apiKey || "";
+      selectTutor(state.tutor || "gufo");
+      document.getElementById("setupScreen").classList.remove("hidden");
+      document.getElementById("appScreen").classList.add("hidden");
+    }
+
+    function saveSetup() {
+      const name = document.getElementById("studentNameInput").value.trim();
+      const grade = document.getElementById("studentGradeInput").value;
+      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      if (!name) return alert("Inserisci il nome dello studente!");
+      if (!apiKey || !apiKey.startsWith("AIza")) return alert("Inserisci una chiave API valida (inizia con AIza...).");
+
+      state.name = name; state.grade = grade; state.apiKey = apiKey;
+      localStorage.setItem("aiuto_compiti_profile", JSON.stringify({
+        name: state.name, grade: state.grade, tutor: state.tutor, apiKey: state.apiKey, voiceEnabled: state.voiceEnabled
+      }));
+      showAppScreen();
+      speakText(`Ciao ${state.name}! Sono ${TUTORS[state.tutor].name}. Cosa studiamo oggi insieme?`);
+    }
+
+    function showAppScreen() {
+      document.getElementById("setupScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      document.getElementById("tutorAvatarContainer").innerHTML = tutorObj.svg;
+      document.getElementById("tutorNameBadge").textContent = tutorObj.name;
+      document.getElementById("studentGradeBadge").textContent = state.grade;
+      document.getElementById("headerSubtitle").textContent = `Tutor di ${state.name} • ${state.grade}`;
+      document.getElementById("tutorSpeechBubble").textContent =
+        `Ciao ${state.name}! Sono ${tutorObj.name}. Scegli la materia, scatta una foto al libro o premi "Parla" per dirmi cosa dobbiamo studiare!`;
+      updateVoiceUI();
+    }
+
+    function toggleAutoVoice() {
+      state.voiceEnabled = !state.voiceEnabled;
+      if (!state.voiceEnabled) window.speechSynthesis.cancel();
+      updateVoiceUI();
+    }
+
+    function updateVoiceUI() {
+      document.getElementById("voiceIcon").textContent = state.voiceEnabled ? "🔊" : "🔇";
+      document.getElementById("voiceLabel").textContent = state.voiceEnabled ? "Voce ON" : "Voce OFF";
+    }
+
+    function speakText(text) {
+      if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      loadBestItalianVoice();
+      const utterance = new SpeechSynthesisUtterance(text.replace(/[*#_`]/g, ""));
+      utterance.lang = "it-IT";
+      if (preferredVoice) utterance.voice = preferredVoice;
+      utterance.rate = 0.98; utterance.pitch = 1.04;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function readCurrentExplanation() {
+      if (!state.currentLesson) return;
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        return;
+      }
+      const prev = state.voiceEnabled;
+      state.voiceEnabled = true;
+      speakText(`${state.currentLesson.titolo}. ${state.currentLesson.spiegazione}`);
+      state.voiceEnabled = prev;
+    }
+
+    function initSpeechRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { document.getElementById("micBtn").classList.add("opacity-50"); return; }
+      recognition = new SR();
+      recognition.lang = "it-IT";
+      recognition.onstart = () => {
+        isRecording = true;
+        const btn = document.getElementById("micBtn");
+        btn.classList.add("recording-pulse", "bg-rose-600", "text-white");
+        btn.classList.remove("bg-rose-50", "text-rose-600");
+        document.getElementById("micText").textContent = "Ti ascolto...";
+      };
+      recognition.onresult = (e) => {
+        const t = e.results[0][0].transcript;
+        const inp = document.getElementById("topicInput");
+        inp.value = inp.value ? `${inp.value} ${t}` : t;
+      };
+      recognition.onerror = () => stopRecordingUI();
+      recognition.onend = () => stopRecordingUI();
+    }
+
+    function toggleSpeechRecognition() {
+      if (!recognition) return alert("Browser non compatibile con il microfono. Usa Google Chrome!");
+      isRecording ? recognition.stop() : (window.speechSynthesis.cancel(), recognition.start());
+    }
+
+    function stopRecordingUI() {
+      isRecording = false;
+      const btn = document.getElementById("micBtn");
+      btn.classList.remove("recording-pulse", "bg-rose-600", "text-white");
+      btn.classList.add("bg-rose-50", "text-rose-600");
+      document.getElementById("micText").textContent = "Parla";
+    }
+
+    function handleImageUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const MAX = 1024;
+          let w = img.width, h = img.height;
+          if (w > MAX) { h = Math.round((h * MAX) / w); w = MAX; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+          state.imageBase64 = dataUrl.split(",")[1];
+          state.imageMimeType = "image/jpeg";
+          document.getElementById("imagePreview").src = dataUrl;
+          document.getElementById("imagePreviewContainer").classList.remove("hidden");
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      state.imageBase64 = null; state.imageMimeType = null;
+      document.getElementById("cameraInput").value = "";
+      document.getElementById("imagePreviewContainer").classList.add("hidden");
+    }
+
+    async function generateLesson() {
+      const topic = document.getElementById("topicInput").value.trim();
+      const subject = document.getElementById("subjectSelect").value;
+      if (!topic && !state.imageBase64) return alert("Scrivi un argomento, parla al microfono oppure carica una foto del libro!");
+
+      window.speechSynthesis.cancel();
+      document.getElementById("loadingBox").classList.remove("hidden");
+      document.getElementById("lessonResult").classList.add("hidden");
+      document.getElementById("followUpBox").classList.add("hidden");
+      document.getElementById("generateBtn").disabled = true;
+
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
+      const systemPrompt = `Sei ${tutorObj.name}: ${tutorObj.personality}. Stai aiutando ${state.name} (${state.grade}) in ${subject}.
+Usa un linguaggio chiaro e adatto alla ${state.grade}. Non svolgere gli esercizi al posto suo, guida al ragionamento; se è teoria, spiegala in modo semplice e memorabile.
+Restituisci SOLO un oggetto JSON valido con questa struttura:
+{
+  "saluto_tutor": "Frase calorosa di incoraggiamento a ${state.name}",
+  "titolo": "Titolo argomento",
+  "spiegazione": "Spiegazione in 2-3 paragrafi separati da \\n\\n con esempi concreti.",
+  "parole_chiave": [
+    {"termine": "Concetto 1", "definizione": "Spiegazione breve"},
+    {"termine": "Concetto 2", "definizione": "Spiegazione breve"},
+    {"termine": "Concetto 3", "definizione": "Spiegazione breve"},
+    {"termine": "Concetto 4", "definizione": "Spiegazione breve"}
+  ],
+  "quiz": [
+    {"domanda": "Domanda 1", "opzioni": ["A", "B", "C"], "indice_corretta": 0, "spiegazione_risposta": "Bravo! Perché..."},
+    {"domanda": "Domanda 2", "opzioni": ["A", "B", "C"], "indice_corretta": 1, "spiegazione_risposta": "Esatto! Infatti..."},
+    {"domanda": "Domanda 3", "opzioni": ["A", "B", "C"], "indice_corretta": 2, "spiegazione_risposta": "Perfetto! Ricorda che..."}
+  ]
+}`;
+
+      const parts = [{ text: systemPrompt }, { text: topic ? `Richiesta: ${topic}` : `Spiega questa pagina del libro di ${subject}.` }];
+      if (state.imageBase64) parts.push({ inlineData: { mimeType: state.imageMimeType, data: state.imageBase64 } });
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }], generationConfig: { temperature: 0.5, responseMimeType: "application/json" } })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Errore API");
+        const lessonData = JSON.parse(data.candidates[0].content.parts[0].text);
+        state.currentLesson = lessonData;
+        renderLesson(lessonData);
+      } catch (err) {
+        alert(`Ops! Problema: ${err.message}\nControlla la chiave API in ⚙️.`);
+      } finally {
+        document.getElementById("loadingBox").classList.add("hidden");
+        document.getElementById("generateBtn").disabled = false;
+      }
+    }
+
+    function renderLesson(lesson) {
+      document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor;
+      document.getElementById("lessonTitle").textContent = lesson.titolo;
+      const exp = document.getElementById("explanationContent");
+      exp.innerHTML = "";
+      lesson.spiegazione.split("\n\n").forEach(p => {
+        if (p.trim()) { const el = document.createElement("p"); el.textContent = p.trim(); exp.appendChild(el); }
+      });
+
+      const kw = document.getElementById("keywordsGrid");
+      kw.innerHTML = "";
+      const colors = ["bg-amber-50 border-amber-200 text-amber-900", "bg-sky-50 border-sky-200 text-sky-900", "bg-emerald-50 border-emerald-200 text-emerald-900", "bg-purple-50 border-purple-200 text-purple-900"];
+      (lesson.parole_chiave || []).forEach((item, i) => {
+        const card = document.createElement("div");
+        card.className = `p-4 rounded-2xl border ${colors[i % colors.length]}`;
+        card.innerHTML = `<div class="font-extrabold text-sm mb-1">🔑 ${item.termine}</div><div class="text-xs opacity-90">${item.definizione}</div>`;
+        kw.appendChild(card);
+      });
+
+      state.quizScore = 0; state.quizAnswered = 0; updateQuizScoreBadge();
+      const qc = document.getElementById("quizContainer");
+      qc.innerHTML = "";
+      (lesson.quiz || []).forEach((q, qIdx) => {
+        const qBox = document.createElement("div");
+        qBox.className = "p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3";
+        qBox.innerHTML = `<p class="font-bold text-slate-800 text-sm sm:text-base">${qIdx + 1}. ${q.domanda}</p>`;
+        const optsDiv = document.createElement("div"); optsDiv.className = "space-y-2";
+        const fb = document.createElement("p"); fb.className = "hidden text-xs font-bold p-3 rounded-xl";
+
+        q.opzioni.forEach((optText, optIdx) => {
+          const btn = document.createElement("button");
+          btn.className = "w-full text-left px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-sm font-semibold transition";
+          btn.textContent = optText;
+          btn.onclick = () => {
+            if (qBox.dataset.answered === "true") return;
+            qBox.dataset.answered = "true"; state.quizAnswered++;
+            optsDiv.querySelectorAll("button").forEach((b, i) => {
+              b.disabled = true;
+              if (i === q.indice_corretta) b.classList.add("bg-emerald-100", "border-emerald-500", "text-emerald-900");
+            });
+            if (optIdx === q.indice_corretta) {
+              state.quizScore++;
+              fb.textContent = `🎉 ${q.spiegazione_risposta}`;
+              fb.className = "text-xs font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
+              speakText("Bravissimo! Risposta esatta!");
+            } else {
+              btn.classList.add("bg-rose-100", "border-rose-400", "text-rose-900");
+              fb.textContent = `💡 Quasi! ${q.spiegazione_risposta}`;
+              fb.className = "text-xs font-bold p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200";
+            }
+            updateQuizScoreBadge();
+          };
+          optsDiv.appendChild(btn);
+        });
+        qBox.appendChild(optsDiv); qBox.appendChild(fb); qc.appendChild(qBox);
+      });
+
+      document.getElementById("lessonResult").classList.remove("hidden");
+      switchTab("spiegazione");
+      speakText(`${lesson.saluto_tutor}. ${lesson.spiegazione}`);
+    }
+
+    function updateQuizScoreBadge() {
+      const total = state.currentLesson?.quiz?.length || 3;
+      document.getElementById("quizScoreBadge").textContent = `${state.quizScore} / ${total} corrette`;
+    }
+
+    function switchTab(tabName) {
+      ["spiegazione", "mappa", "quiz"].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tabName) {
+          btn.classList.add("tab-active"); btn.classList.remove("text-slate-600", "hover:bg-slate-50");
+          panel.classList.remove("hidden");
+        } else {
+          btn.classList.remove("tab-active"); btn.classList.add("text-slate-600", "hover:bg-slate-50");
+          panel.classList.add("hidden");
+        }
+      });
+    }
+
+    async function askFollowUp(question) {
+      if (!state.currentLesson) return;
+      const box = document.getElementById("followUpBox");
+      box.classList.remove("hidden");
+      box.textContent = "Sto pensando al miglior esempio per te... 🤔";
+      try {
+        const prompt = `Sei ${TUTORS[state.tutor].name} e aiuti ${state.name} (${state.grade}) su "${state.currentLesson.titolo}". Rispondi in 4 righe semplici a: "${question}"`;
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.apiKey}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6 } })
+        });
+        const data = await res.json();
+        const ans = data.candidates[0].content.parts[0].text;
+        box.textContent = ans; speakText(ans);
+      } catch (e) { box.textContent = "Riprova tra un attimo!"; }
+    }
+  </script>
+</body>
+</html>
