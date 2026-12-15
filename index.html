@@ -318,31 +318,40 @@
           <div id="quizContainer" class="space-y-5"></div>
         </div>
 
-        <!-- TAB 4: STORYBOOK ILLUSTRATO -->
+        <!-- TAB 4: STORYBOOK ILLUSTRATO CON IMMAGINI REALI DAL WEB -->
         <div id="panel-storybook" class="hidden bg-gradient-to-br from-amber-50 via-orange-50 to-purple-50 rounded-3xl p-6 shadow-md border-2 border-amber-200 space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Storia Illustrata della Lezione</span>
               <h3 id="storybookTitle" class="text-xl font-bold text-slate-900">📖 Il Racconto</h3>
             </div>
-            <button onclick="readCurrentStoryPage()"
-              class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition">
-              <span>🔊</span> <span>Leggi pagina</span>
-            </button>
+            <div class="flex items-center gap-2">
+              <button onclick="readCurrentStoryPage()"
+                class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition">
+                <span>🔊</span> <span>Leggi pagina</span>
+              </button>
+              <button onclick="openOfficialGeminiStorybook()" title="Apre Gemini con il prompt già pronto"
+                class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
+                <span>✨</span> <span>Apri su Gemini</span>
+              </button>
+            </div>
           </div>
 
           <!-- LOADING STORYBOOK -->
           <div id="storybookLoading" class="hidden py-10 text-center space-y-3">
-            <div class="text-4xl animate-bounce">🎨</div>
-            <p class="font-bold text-amber-950">Sto scrivendo e illustrando il tuo Storybook...</p>
-            <p class="text-xs text-amber-800">Un attimo di magia e il libro è pronto da sfogliare!</p>
+            <div class="text-4xl animate-bounce">🖼️</div>
+            <p class="font-bold text-amber-950">Sto scrivendo il racconto e cercando le immagini reali...</p>
+            <p class="text-xs text-amber-800">Un attimo e il libro illustrato è pronto da sfogliare!</p>
           </div>
 
           <!-- LIBRO SFOGLIABILE -->
           <div id="storybookReader" class="hidden space-y-4">
             <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-inner border border-amber-200/80 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              <!-- ILLUSTRAZIONE PAGINA -->
-              <div id="storyPageIllustration" class="w-full h-56 rounded-2xl bg-gradient-to-b from-sky-50 to-indigo-50 border border-slate-100 flex items-center justify-center p-4 overflow-hidden">
+              <!-- IMMAGINE REALE DAL WEB -->
+              <div class="space-y-2">
+                <div id="storyPageIllustration" class="w-full h-60 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shadow-sm">
+                </div>
+                <p id="storyPageCaption" class="text-[11px] text-center text-slate-500 font-semibold italic"></p>
               </div>
               <!-- TESTO PAGINA -->
               <div class="space-y-3">
@@ -456,7 +465,6 @@
             return data.candidates[0].content.parts[0].text;
           }
           lastError = new Error(data.error?.message || `Errore su ${model}`);
-          // Se è un errore di chiave API invalida, interrompi subito senza provare altri modelli
           if (res.status === 400 && /API key/i.test(lastError.message)) {
             throw lastError;
           }
@@ -466,6 +474,28 @@
         }
       }
       throw lastError || new Error("Tutti i modelli sono momentaneamente occupati.");
+    }
+
+    // RICERCA IMMAGINE REALE DA WIKIPEDIA / WIKIMEDIA COMMONS (SICURA E GRATUITA)
+    async function fetchWikipediaImage(queryIt, queryEn) {
+      const searchWiki = async (lang, q) => {
+        if (!q) return null;
+        try {
+          const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=700&format=json&origin=*`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const pages = data?.query?.pages;
+          if (!pages) return null;
+          const sorted = Object.values(pages).sort((a, b) => (a.index || 99) - (b.index || 99));
+          const withImg = sorted.find(p => p.thumbnail && p.thumbnail.source && !/\.svg$/i.test(p.thumbnail.source));
+          return withImg ? withImg.thumbnail.source : null;
+        } catch (e) {
+          return null;
+        }
+      };
+
+      // Cerca prima su Wikipedia Italia, poi su Wikipedia Inglese
+      return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
     }
 
     const TUTORS = {
@@ -968,7 +998,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       });
     }
 
-    // STORYBOOK ILLUSTRATO CON FALLBACK AUTOMATICO
+    // STORYBOOK CON IMMAGINI REALI DA WIKIPEDIA / WIKIMEDIA COMMONS
     async function openStorybookTab() {
       switchTab("storybook");
       if (!state.currentLesson) return;
@@ -983,30 +1013,39 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       document.getElementById("storybookReader").classList.add("hidden");
 
       const prompt = `Trasforma l'argomento "${state.currentLesson.titolo}" (materia: ${state.currentLesson.materia}) in un piccolo Storybook illustrato di 4 pagine per ${state.name} (${state.grade}).
-Ogni pagina deve raccontare una tappa della storia in modo avvincente e semplice (3-4 frasi) e includere un'illustrazione vettoriale SVG colorata, simpatica e ben disegnata (viewBox="0 0 240 160", forme semplici, colori vivaci).
+Ogni pagina deve raccontare una tappa della storia in modo avvincente e semplice (3-4 frasi).
+Per ogni pagina indica anche i termini esatti di un soggetto storico, geografico, artistico o scientifico reale da cercare su Wikipedia per mostrare una vera foto o quadro (es. "Napoleone Bonaparte", "Battaglia di Waterloo", "Isola di Sant'Elena", "Piramide di Cheope").
 Restituisci SOLO un JSON valido:
 {
-  "titolo_storia": "Titolo fiabesco o avventuroso della storia",
+  "titolo_storia": "Titolo avventuroso della storia",
   "pagine": [
     {
       "titolo_pagina": "Capitolo 1...",
       "testo": "Testo narrativo della pagina 1...",
-      "svg": "<svg viewBox='0 0 240 160' xmlns='http://www.w3.org/2000/svg'>...</svg>"
+      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
+      "cerca_wiki_en": "Exact Wikipedia subject in English",
+      "didascalia": "Breve didascalia dell'immagine"
     },
     {
       "titolo_pagina": "Capitolo 2...",
       "testo": "Testo narrativo della pagina 2...",
-      "svg": "<svg viewBox='0 0 240 160' xmlns='http://www.w3.org/2000/svg'>...</svg>"
+      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
+      "cerca_wiki_en": "Exact Wikipedia subject in English",
+      "didascalia": "Breve didascalia dell'immagine"
     },
     {
       "titolo_pagina": "Capitolo 3...",
       "testo": "Testo narrativo della pagina 3...",
-      "svg": "<svg viewBox='0 0 240 160' xmlns='http://www.w3.org/2000/svg'>...</svg>"
+      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
+      "cerca_wiki_en": "Exact Wikipedia subject in English",
+      "didascalia": "Breve didascalia dell'immagine"
     },
     {
       "titolo_pagina": "Capitolo 4...",
       "testo": "Testo narrativo della pagina 4...",
-      "svg": "<svg viewBox='0 0 240 160' xmlns='http://www.w3.org/2000/svg'>...</svg>"
+      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
+      "cerca_wiki_en": "Exact Wikipedia subject in English",
+      "didascalia": "Breve didascalia dell'immagine"
     }
   ]
 }`;
@@ -1014,10 +1053,18 @@ Restituisci SOLO un JSON valido:
       try {
         const rawText = await callGeminiWithFallback({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.65, responseMimeType: "application/json" }
+          generationConfig: { temperature: 0.6, responseMimeType: "application/json" }
         });
 
         const storyData = JSON.parse(rawText);
+
+        // Recupera in parallelo le 4 immagini reali da Wikipedia
+        await Promise.all(
+          (storyData.pagine || []).map(async (page) => {
+            page.imageUrl = await fetchWikipediaImage(page.cerca_wiki_it, page.cerca_wiki_en);
+          })
+        );
+
         state.currentLesson.storybook = storyData;
         state.stars = (state.stars || 0) + 2;
 
@@ -1047,12 +1094,17 @@ Restituisci SOLO un JSON valido:
       document.getElementById("storyPageBadge").textContent = `Pagina ${state.currentStoryPage + 1} di ${total}`;
       document.getElementById("storyPageHeading").textContent = page.titolo_pagina;
       document.getElementById("storyPageText").textContent = page.testo;
+      document.getElementById("storyPageCaption").textContent = page.didascalia || page.cerca_wiki_it || "";
 
       const illBox = document.getElementById("storyPageIllustration");
-      illBox.innerHTML = page.svg || `<span class="text-6xl">📖</span>`;
-      const svgEl = illBox.querySelector("svg");
-      if (svgEl) {
-        svgEl.classList.add("w-full", "h-full", "max-h-48");
+      if (page.imageUrl) {
+        illBox.innerHTML = `<img src="${page.imageUrl}" alt="${page.titolo_pagina}" class="w-full h-full object-contain bg-slate-900/5" />`;
+      } else {
+        illBox.innerHTML = `
+          <div class="text-center p-4">
+            <span class="text-5xl block mb-2">📖✨</span>
+            <span class="text-xs font-bold text-slate-500">${page.cerca_wiki_it || sb.titolo_storia}</span>
+          </div>`;
       }
 
       document.getElementById("prevStoryBtn").disabled = state.currentStoryPage === 0;
@@ -1087,6 +1139,15 @@ Restituisci SOLO un JSON valido:
       state.voiceEnabled = true;
       speakText(`${page.titolo_pagina}. ${page.testo}`);
       state.voiceEnabled = prev;
+    }
+
+    function openOfficialGeminiStorybook() {
+      if (!state.currentLesson) return;
+      const prompt = `Create a storybook about ${state.currentLesson.titolo} (${state.currentLesson.materia}), written in Italian for a ${state.grade} student named ${state.name}.`;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(prompt).catch(() => {});
+      }
+      window.open(`https://gemini.google.com/app?prompt=${encodeURIComponent(prompt)}`, "_blank");
     }
 
     // FINE LEZIONE: APPROFONDIMENTO CHAT O CAMBIO ARGOMENTO
