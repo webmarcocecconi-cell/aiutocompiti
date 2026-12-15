@@ -12,14 +12,14 @@
       background: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 50%, #F3E8FF 100%);
       min-height: 100vh;
     }
-    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+    h1, h2, h3, h4, .font-display { font-family: 'Fredoka', sans-serif; }
     @keyframes float {
       0%, 100% { transform: translateY(0px); }
       50% { transform: translateY(-6px); }
     }
     @keyframes pulse-ring {
       0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 16px rgba(225, 29, 72, 0); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(225, 29, 72, 0); }
       100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
     }
     .avatar-float { animation: float 3.2s ease-in-out infinite; }
@@ -36,15 +36,24 @@
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200">
 
+  <!-- NOTIFICHE TOAST -->
+  <div id="toastNotification" class="hidden fixed top-4 inset-x-4 z-50 max-w-sm mx-auto p-4 rounded-2xl bg-indigo-600 text-white shadow-2xl flex items-start gap-3 transform transition duration-300">
+    <span class="text-2xl">📋</span>
+    <div>
+      <h4 class="font-bold text-sm">Pronto per Gemini!</h4>
+      <p class="text-xs text-indigo-100 mt-0.5">Testo copiato. Nella pagina aperta, premi <b>Incolla (Ctrl + V)</b> e invia!</p>
+    </div>
+  </div>
+
   <!-- HEADER -->
   <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-indigo-100 px-4 py-3 shadow-sm">
-    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 cursor-pointer" onclick="startNewTopic()">
         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-xl shadow-md shrink-0">
           🎒
         </div>
         <div>
-          <h1 class="text-lg sm:text-xl font-bold text-indigo-950 leading-none">Aiuto Compiti</h1>
+          <h1 class="text-lg font-bold text-indigo-950 leading-none">Aiuto Compiti</h1>
           <p class="text-[11px] text-indigo-500 font-semibold mt-0.5" id="headerSubtitle">Il tuo Tutor personale</p>
         </div>
       </div>
@@ -57,19 +66,12 @@
           <span id="starsCount">0</span>
         </div>
 
-        <!-- STORICO LEZIONI -->
+        <!-- STORICO -->
         <button onclick="openHistoryModal()" title="Le mie lezioni salvate"
           class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold transition">
           <span>📚</span>
-          <span class="hidden sm:inline">Lezioni</span>
+          <span class="hidden sm:inline">Diario</span>
           <span id="historyCountBadge" class="px-1.5 py-0.2 rounded-full bg-purple-200 text-purple-900 text-[10px]">0</span>
-        </button>
-
-        <!-- VOCE ON/OFF -->
-        <button id="toggleVoiceBtn" onclick="toggleAutoVoice()" title="Attiva/Disattiva lettura vocale"
-          class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition">
-          <span id="voiceIcon">🔊</span>
-          <span class="hidden md:inline" id="voiceLabel">Voce ON</span>
         </button>
 
         <!-- IMPOSTAZIONI -->
@@ -82,29 +84,28 @@
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-4xl mx-auto px-4 py-6 pb-32">
+  <main class="max-w-3xl mx-auto px-4 py-5 pb-32">
 
-    <!-- SETUP / IMPOSTAZIONI -->
-    <section id="setupScreen" class="bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-8 max-w-xl mx-auto mt-2">
-      <div class="text-center mb-6">
+    <!-- SCHERMATA CONFIGURAZIONE / IMPOSTAZIONI -->
+    <section id="setupScreen" class="bg-white rounded-3xl shadow-xl border border-indigo-100 p-6 sm:p-7 max-w-xl mx-auto mt-2">
+      <div class="text-center mb-5">
         <span class="inline-block px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold uppercase tracking-wider mb-2">
-          Configurazione Tutor
+          Il tuo Assistente di Studio
         </span>
-        <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">Prepariamo il tuo Tutor!</h2>
-        <p class="text-slate-500 text-sm mt-1">Personalizza il profilo di studio e la voce del tuo assistente.</p>
+        <h2 class="text-2xl font-bold text-slate-900">Chi studia oggi?</h2>
       </div>
 
       <div class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Come ti chiami?</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Nome studente</label>
             <input type="text" id="studentNameInput" placeholder="Es. Arianna"
-              class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold" />
+              class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Che classe frequenti?</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Classe</label>
             <select id="studentGradeInput"
-              class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold bg-white">
+              class="w-full px-4 py-2.5 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold bg-white">
               <option value="1ª Elementare">1ª Elementare</option>
               <option value="2ª Elementare">2ª Elementare</option>
               <option value="3ª Elementare">3ª Elementare</option>
@@ -119,44 +120,54 @@
 
         <!-- PERSONAGGIO TUTOR -->
         <div>
-          <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Scegli il tuo Tutor preferito:</label>
-          <div class="grid grid-cols-3 gap-3" id="tutorSelector">
+          <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Scegli il tuo Tutor:</label>
+          <div class="grid grid-cols-4 gap-2" id="tutorSelector">
             <button type="button" onclick="selectTutor('gufo')" data-tutor="gufo"
-              class="tutor-option p-3 rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 flex flex-col items-center text-center transition">
-              <span class="text-3xl mb-1">🦉</span>
-              <span class="font-bold text-xs text-slate-800">Prof. Gufo</span>
-              <span class="text-[10px] text-slate-500">Saggio e gentile</span>
+              class="tutor-option p-2 rounded-2xl border-2 border-indigo-500 bg-indigo-50/70 flex flex-col items-center text-center transition">
+              <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
+                <img src="gufo.png" onerror="this.src='cfc25d4d3b8c.jpg'" class="w-full h-full object-cover" />
+              </div>
+              <span class="font-bold text-[10px] text-slate-800 leading-tight">Prof. Gufo</span>
             </button>
             <button type="button" onclick="selectTutor('robot')" data-tutor="robot"
-              class="tutor-option p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
-              <span class="text-3xl mb-1">🤖</span>
-              <span class="font-bold text-xs text-slate-800">Robo-Prof</span>
-              <span class="text-[10px] text-slate-500">Super tecnologico</span>
+              class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
+              <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
+                <img src="robot.png" onerror="this.src='id-8555-5-image.jpg'" class="w-full h-full object-cover" />
+              </div>
+              <span class="font-bold text-[10px] text-slate-800 leading-tight">Robo-Prof</span>
             </button>
             <button type="button" onclick="selectTutor('esploratrice')" data-tutor="esploratrice"
-              class="tutor-option p-3 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
-              <span class="text-3xl mb-1">🧭</span>
-              <span class="font-bold text-xs text-slate-800">Capitan Leo</span>
-              <span class="text-[10px] text-slate-500">Avventuroso</span>
+              class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
+              <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
+                <img src="leo.png" onerror="this.src='7e8fca3e-c8be-53d4-898a-dbfcde1a8843.jpg'" class="w-full h-full object-cover" />
+              </div>
+              <span class="font-bold text-[10px] text-slate-800 leading-tight">Capitan Leo</span>
+            </button>
+            <button type="button" onclick="selectTutor('sofia')" data-tutor="sofia"
+              class="tutor-option p-2 rounded-2xl border-2 border-slate-200 hover:border-indigo-300 flex flex-col items-center text-center transition">
+              <div class="w-12 h-12 rounded-xl overflow-hidden mb-1 flex items-center justify-center bg-slate-50">
+                <img src="sofia.png" onerror="this.src='9638f4-2-copy.jpg'" class="w-full h-full object-cover" />
+              </div>
+              <span class="font-bold text-[10px] text-slate-800 leading-tight">Maestra Sofia</span>
             </button>
           </div>
         </div>
 
-        <!-- IMPOSTAZIONI VOCE -->
-        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 space-y-3">
+        <!-- VOCE -->
+        <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between">
-            <label class="text-xs font-extrabold text-indigo-900 uppercase">🗣️ Voce e Velocità di lettura</label>
+            <label class="text-xs font-extrabold text-indigo-900 uppercase">🗣️ Voce di lettura</label>
             <button type="button" onclick="testSelectedVoice()"
-              class="px-3 py-1 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">
+              class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold hover:bg-indigo-700 transition">
               ▶️ Prova voce
             </button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <select id="voiceSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <select id="voiceSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
               <option value="">Voce automatica migliore</option>
             </select>
-            <select id="voiceRateSelect" class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
-              <option value="0.88">Velocità: Calma e scandita</option>
+            <select id="voiceRateSelect" class="w-full px-2.5 py-1.5 rounded-xl border border-indigo-200 bg-white text-xs font-semibold outline-none">
+              <option value="0.88">Velocità: Calma</option>
               <option value="0.96" selected>Velocità: Naturale</option>
               <option value="1.05">Velocità: Vivace</option>
             </select>
@@ -164,48 +175,46 @@
         </div>
 
         <!-- CHIAVE API -->
-        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-4">
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5">
           <label class="block text-xs font-extrabold text-amber-900 uppercase mb-1">
-            🔑 Chiave API gratuita Google AI Studio (per il genitore)
+            🔑 Chiave API Google AI Studio (gratuita)
           </label>
-          <p class="text-xs text-amber-800 mb-2">
-            Ottienila gratis su <a href="https://aistudio.google.com/apikey" target="_blank" class="underline font-bold">aistudio.google.com</a>. Viene salvata solo su questo dispositivo.
-          </p>
-          <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave che inizia con AIza..."
-            class="w-full px-3.5 py-2.5 rounded-xl border border-amber-300 bg-white focus:border-amber-500 outline-none text-sm font-mono" />
+          <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave AIza..."
+            class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-500 outline-none text-xs font-mono" />
         </div>
 
         <button onclick="saveSetup()"
-          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition active:scale-[0.99]">
-          Salva e inizia a studiare! 🚀
+          class="w-full py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-sm shadow-md transition">
+          Inizia a studiare! 🚀
         </button>
       </div>
     </section>
 
-    <!-- APP WORKSPACE -->
-    <section id="appScreen" class="hidden space-y-6">
+    <!-- AREA DI STUDIO -->
+    <section id="appScreen" class="hidden space-y-5">
 
-      <!-- TUTOR BANNER -->
-      <div class="bg-white rounded-3xl p-5 shadow-md border border-indigo-100 flex flex-col sm:flex-row items-center gap-4">
-        <div id="tutorAvatarContainer" class="w-20 h-20 rounded-3xl bg-gradient-to-br from-indigo-100 to-purple-100 flex items-center justify-center shrink-0 avatar-float shadow-inner border border-indigo-200/60"></div>
-        <div class="flex-1 text-center sm:text-left">
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1">
-            <span id="tutorNameBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">Prof. Gufo</span>
-            <span id="studentGradeBadge" class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">5ª Elementare</span>
-            <span id="studentLevelBadge" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">🌱 Apprendista</span>
+      <!-- BANNER TUTOR COMPATTO -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex items-center gap-3.5">
+        <div id="tutorAvatarContainer" class="w-16 h-16 rounded-2xl bg-indigo-50 overflow-hidden shrink-0 avatar-float border border-indigo-100">
+          <img id="tutorAvatarImg" src="gufo.png" onerror="this.src='cfc25d4d3b8c.jpg'" class="w-full h-full object-cover" />
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2 mb-0.5">
+            <span id="tutorNameBadge" class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-700 text-[11px] font-extrabold">Prof. Gufo</span>
+            <span id="studentGradeBadge" class="px-2 py-0.5 rounded-lg bg-purple-100 text-purple-700 text-[11px] font-bold">5ª Elementare</span>
           </div>
-          <p id="tutorSpeechBubble" class="text-slate-700 font-semibold text-sm sm:text-base leading-relaxed">
-            Ciao! Scegli una materia, scatta una foto al tuo libro o premi il microfono in basso per dirmi cosa dobbiamo studiare!
+          <p id="tutorSpeechBubble" class="text-slate-700 font-semibold text-xs sm:text-sm leading-relaxed">
+            Ciao! Cosa studiamo oggi? Puoi scriverlo, fare una foto o parlarmi con il microfono!
           </p>
         </div>
       </div>
 
-      <!-- INPUT BOX NUOVO ARGOMENTO -->
-      <div id="inputCard" class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border border-indigo-100 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <!-- BOX DI INSERIMENTO (SCOMPARE QUANDO C'È LA LEZIONE ATTIVA) -->
+      <div id="inputCard" class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
           <label class="text-xs font-extrabold text-slate-500 uppercase tracking-wider">Cosa studiamo oggi?</label>
           <select id="subjectSelect"
-            class="px-3.5 py-1.5 rounded-xl border border-indigo-200 bg-indigo-50/60 text-indigo-900 font-bold text-sm outline-none focus:border-indigo-500">
+            class="px-3 py-1 rounded-xl border border-indigo-200 bg-indigo-50/60 text-indigo-900 font-bold text-xs outline-none">
             <option value="Storia">🏛️ Storia</option>
             <option value="Geografia">🌍 Geografia</option>
             <option value="Scienze">🔬 Scienze</option>
@@ -216,202 +225,177 @@
           </select>
         </div>
 
-        <textarea id="topicInput" rows="3"
-          placeholder="Scrivi qui l'argomento (es. 'La vita di Napoleone'), incolla un testo oppure usa il microfono grande in basso o la fotocamera..."
-          class="w-full p-4 rounded-2xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none text-slate-800 font-medium resize-none text-sm sm:text-base"></textarea>
+        <textarea id="topicInput" rows="2"
+          placeholder="Es. 'La vita di Napoleone', oppure fai una foto al libro o parla con il microfono..."
+          class="w-full p-3 rounded-xl border border-slate-200 focus:border-indigo-500 outline-none text-slate-800 font-medium text-sm resize-none"></textarea>
 
-        <!-- ANTEPRIMA IMMAGINE -->
+        <!-- ANTEPRIMA FOTO -->
         <div id="imagePreviewContainer" class="hidden relative inline-block">
-          <img id="imagePreview" src="" alt="Pagina libro" class="max-h-40 rounded-2xl border-2 border-indigo-200 shadow-sm object-cover" />
+          <img id="imagePreview" src="" alt="Pagina libro" class="max-h-28 rounded-xl border border-indigo-200 shadow-sm" />
           <button onclick="clearImage()" title="Rimuovi foto"
-            class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-rose-500 text-white font-bold text-xs shadow-md hover:bg-rose-600">✕</button>
-          <span class="block text-[11px] font-bold text-indigo-600 mt-1">📸 Pagina del libro pronta per essere spiegata!</span>
+            class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-500 text-white font-bold text-xs shadow-md">✕</button>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <label class="flex items-center gap-2 px-4 py-3 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-sm cursor-pointer transition">
-            <span>📸</span>
-            <span>Foto al libro</span>
+        <div class="flex items-center justify-between gap-3">
+          <label class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs cursor-pointer transition">
+            <span>📸</span> <span>Foto al libro</span>
             <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)" />
           </label>
 
           <button type="button" id="generateBtn" onclick="generateLesson()"
-            class="flex-1 sm:flex-initial flex items-center justify-center gap-2 px-7 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-base shadow-md shadow-indigo-200 transition active:scale-[0.98]">
+            class="flex-1 max-w-xs flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white font-bold text-sm shadow-md transition">
             <span>✨ Spiegamelo!</span>
           </button>
         </div>
       </div>
 
-      <!-- LOADING STATE -->
-      <div id="loadingBox" class="hidden bg-white rounded-3xl p-8 text-center shadow-md border border-indigo-100 space-y-3">
-        <div class="inline-block text-4xl animate-bounce">🧠</div>
-        <h3 class="text-lg font-bold text-indigo-950" id="loadingTitle">Sto preparando la lezione su misura per te...</h3>
-        <p class="text-sm text-slate-500">Sto creando spiegazione, parole chiave e mini quiz!</p>
+      <!-- LOADING -->
+      <div id="loadingBox" class="hidden bg-white rounded-2xl p-6 text-center shadow-sm border border-indigo-100 space-y-2">
+        <div class="text-3xl animate-bounce">🧠</div>
+        <h3 class="text-sm font-bold text-indigo-950">Sto preparando la lezione su misura per te...</h3>
       </div>
 
-      <!-- AREA LEZIONE ATTIVA (4 SCHEDE) -->
-      <div id="lessonResult" class="hidden space-y-5">
+      <!-- RISULTATO LEZIONE (3 SCHEDE PULITE) -->
+      <div id="lessonResult" class="hidden space-y-4">
 
-        <!-- BARRA 4 SCHEDE -->
-        <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-indigo-100 grid grid-cols-4 gap-1">
+        <!-- 3 SCHEDE -->
+        <div class="bg-white p-1 rounded-xl shadow-sm border border-indigo-100 grid grid-cols-3 gap-1">
           <button onclick="switchTab('spiegazione')" id="tab-spiegazione"
-            class="tab-active py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm transition flex flex-col sm:flex-row items-center justify-center gap-1">
+            class="tab-active py-2 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1">
             <span>📖</span> <span>Spiegazione</span>
           </button>
-          <button onclick="switchTab('mappa')" id="tab-mappa"
-            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition flex flex-col sm:flex-row items-center justify-center gap-1">
-            <span>🗺️</span> <span>Parole Chiave</span>
-          </button>
           <button onclick="switchTab('quiz')" id="tab-quiz"
-            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-slate-600 hover:bg-slate-50 transition flex flex-col sm:flex-row items-center justify-center gap-1">
-            <span>🎯</span> <span>Mini Quiz</span>
+            class="py-2 rounded-lg font-bold text-xs text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1">
+            <span>🎯</span> <span>Allenamento & Quiz</span>
           </button>
           <button onclick="openStorybookTab()" id="tab-storybook"
-            class="py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm text-purple-700 bg-purple-50/70 hover:bg-purple-100 transition flex flex-col sm:flex-row items-center justify-center gap-1">
+            class="py-2 rounded-lg font-bold text-xs text-purple-700 bg-purple-50/60 hover:bg-purple-100 transition flex items-center justify-center gap-1">
             <span>✨</span> <span>Storybook</span>
           </button>
         </div>
 
-        <!-- TAB 1: SPIEGAZIONE -->
-        <div id="panel-spiegazione" class="bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-4">
-          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h2 id="lessonTitle" class="text-xl sm:text-2xl font-bold text-indigo-950">Titolo Lezione</h2>
+        <!-- SCHEDA 1: SPIEGAZIONE -->
+        <div id="panel-spiegazione" class="bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-4">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <h2 id="lessonTitle" class="text-lg font-bold text-indigo-950">Titolo Lezione</h2>
             <button onclick="readCurrentExplanation()" id="readExplainBtn"
-              class="shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-xs transition">
-              <span>🔊</span> <span id="readBtnText">Ascolta</span>
+              class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-xs transition">
+              <span>🔊</span> <span>Ascolta</span>
             </button>
           </div>
-          <div id="explanationContent" class="text-slate-700 text-base leading-relaxed space-y-3"></div>
+          <div id="explanationContent" class="text-slate-700 text-sm sm:text-base leading-relaxed space-y-3"></div>
 
-          <!-- PULSANTI RAPIDI -->
-          <div class="pt-3 border-t border-slate-100 flex flex-wrap gap-2">
+          <!-- SUGGERIMENTI RAPIDI -->
+          <div class="pt-2.5 border-t border-slate-100 flex flex-wrap gap-2">
             <button onclick="askFollowUp('Puoi farmi un esempio ancora più semplice della vita di tutti i giorni?')"
-              class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
-              💡 Fammi un esempio pratico
+              class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+              💡 Esempio pratico
             </button>
-            <button onclick="askFollowUp('Quali sono le 3 cose fondamentali da ricordare se la maestra me lo chiede all’interrogazione?')"
-              class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+            <button onclick="askFollowUp('Quali sono le cose fondamentali che chiede la maestra all’interrogazione?')"
+              class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
               🎓 Cosa chiede la maestra?
             </button>
-            <button onclick="openStorybookTab()"
-              class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold transition">
-              📖 Trasforma in Storybook illustrato
-            </button>
           </div>
         </div>
 
-        <!-- TAB 2: PAROLE CHIAVE -->
-        <div id="panel-mappa" class="hidden bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-bold text-indigo-950">🗺️ I concetti chiave da memorizzare</h3>
-            <span class="text-xs font-bold text-indigo-500">Perfetti per ripetere!</span>
+        <!-- SCHEDA 2: ALLENAMENTO & QUIZ (UNITI) -->
+        <div id="panel-quiz" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-5">
+          <!-- Parole Chiave -->
+          <div>
+            <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider mb-2.5">🔑 Parole Chiave da ricordare</h3>
+            <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
-          <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+
+          <!-- Mini Quiz -->
+          <div class="border-t border-slate-100 pt-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider">🎯 Mettiti alla prova!</h3>
+              <span id="quizScoreBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">0 / 3 corrette</span>
+            </div>
+            <div id="quizContainer" class="space-y-4"></div>
+          </div>
         </div>
 
-        <!-- TAB 3: QUIZ -->
-        <div id="panel-quiz" class="hidden bg-white rounded-3xl p-6 shadow-md border border-indigo-100 space-y-5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-bold text-indigo-950">🎯 Mettiti alla prova!</h3>
-            <span id="quizScoreBadge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">0 / 3 corrette</span>
-          </div>
-          <div id="quizContainer" class="space-y-5"></div>
-        </div>
-
-        <!-- TAB 4: STORYBOOK ILLUSTRATO CON IMMAGINI REALI DAL WEB -->
-        <div id="panel-storybook" class="hidden bg-gradient-to-br from-amber-50 via-orange-50 to-purple-50 rounded-3xl p-6 shadow-md border-2 border-amber-200 space-y-4">
+        <!-- SCHEDA 3: STORYBOOK -->
+        <div id="panel-storybook" class="hidden bg-gradient-to-br from-amber-50 via-orange-50 to-purple-50 rounded-2xl p-5 shadow-sm border border-amber-200 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-700">Storia Illustrata della Lezione</span>
-              <h3 id="storybookTitle" class="text-xl font-bold text-slate-900">📖 Il Racconto</h3>
+              <span class="text-[10px] font-extrabold uppercase text-amber-700">Storia Illustrata</span>
+              <h3 id="storybookTitle" class="text-base font-bold text-slate-900">📖 Il Racconto</h3>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <button onclick="readCurrentStoryPage()"
-                class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition">
-                <span>🔊</span> <span>Leggi pagina</span>
+                class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-200/80 hover:bg-amber-300 text-amber-950 font-bold text-xs transition">
+                <span>🔊</span> <span>Ascolta</span>
               </button>
-              <button onclick="openOfficialGeminiStorybook()" title="Apre direttamente lo Storybook ufficiale di Gemini (prompt copiato in memoria)"
-                class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
+              <button onclick="openOfficialGeminiStorybook()"
+                class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition">
                 <span>✨</span> <span>Apri su Gemini</span>
               </button>
             </div>
           </div>
 
           <!-- LOADING STORYBOOK -->
-          <div id="storybookLoading" class="hidden py-10 text-center space-y-3">
-            <div class="text-4xl animate-bounce">🖼️</div>
-            <p class="font-bold text-amber-950">Sto scrivendo il racconto e cercando le immagini reali...</p>
-            <p class="text-xs text-amber-800">Un attimo e il libro illustrato è pronto da sfogliare!</p>
+          <div id="storybookLoading" class="hidden py-8 text-center space-y-2">
+            <div class="text-3xl animate-bounce">🖼️</div>
+            <p class="font-bold text-amber-950 text-sm">Sto creando il racconto e cercando le immagini reali...</p>
           </div>
 
-          <!-- LIBRO SFOGLIABILE -->
-          <div id="storybookReader" class="hidden space-y-4">
-            <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-inner border border-amber-200/80 grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-              <!-- IMMAGINE REALE DAL WEB -->
-              <div class="space-y-2">
-                <div id="storyPageIllustration" class="w-full h-60 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-center overflow-hidden shadow-sm">
-                </div>
-                <p id="storyPageCaption" class="text-[11px] text-center text-slate-500 font-semibold italic"></p>
+          <!-- SFOGLIA LIBRO -->
+          <div id="storybookReader" class="hidden space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-amber-200/60 grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+              <div>
+                <div id="storyPageIllustration" class="w-full h-44 rounded-xl bg-slate-100 overflow-hidden flex items-center justify-center border border-slate-200"></div>
+                <p id="storyPageCaption" class="text-[10px] text-center text-slate-500 mt-1 italic"></p>
               </div>
-              <!-- TESTO PAGINA -->
-              <div class="space-y-3">
-                <span id="storyPageBadge" class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold">Pagina 1 di 4</span>
-                <h4 id="storyPageHeading" class="text-lg font-bold text-slate-900">Capitolo 1</h4>
-                <p id="storyPageText" class="text-slate-700 text-base leading-relaxed"></p>
+              <div class="space-y-2">
+                <span id="storyPageBadge" class="inline-block px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[10px] font-extrabold">Pagina 1 di 4</span>
+                <h4 id="storyPageHeading" class="text-sm font-bold text-slate-900">Capitolo 1</h4>
+                <p id="storyPageText" class="text-slate-700 text-xs sm:text-sm leading-relaxed"></p>
               </div>
             </div>
 
-            <!-- CONTROLLI SFOGLIA PAGINA -->
-            <div class="flex items-center justify-between pt-1">
+            <!-- CONTROLLI -->
+            <div class="flex items-center justify-between">
               <button onclick="changeStoryPage(-1)" id="prevStoryBtn"
-                class="px-4 py-2.5 rounded-2xl bg-white hover:bg-amber-100 text-slate-700 font-bold text-xs sm:text-sm border border-amber-200 disabled:opacity-40 transition">
-                ⬅️ Pagina precedente
+                class="px-3 py-2 rounded-xl bg-white hover:bg-amber-100 text-slate-700 font-bold text-xs border border-amber-200 disabled:opacity-40 transition">
+                ⬅️ Indietro
               </button>
-              <div id="storyDots" class="flex items-center gap-1.5"></div>
+              <div id="storyDots" class="flex items-center gap-1"></div>
               <button onclick="changeStoryPage(1)" id="nextStoryBtn"
-                class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm shadow-sm disabled:opacity-40 transition">
-                Pagina successiva ➡️
+                class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-sm disabled:opacity-40 transition">
+                Avanti ➡️
               </button>
             </div>
           </div>
         </div>
 
-        <!-- RIQUADRO FINE LEZIONE: APPROFONDISCI O CAMBIA ARGOMENTO -->
-        <div class="bg-white rounded-3xl p-6 shadow-md border-2 border-indigo-200 space-y-4">
+        <!-- CHIUSURA LEZIONE -->
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2">
-            <span class="text-2xl">🎓</span>
-            <div>
-              <h3 class="text-base sm:text-lg font-bold text-indigo-950">Abbiamo finito questa parte! Come vuoi proseguire?</h3>
-              <p class="text-xs text-slate-500">Questa lezione è già stata salvata automaticamente nel tuo diario 📚.</p>
+            <span class="text-xl">📚</span>
+            <div class="text-left">
+              <h4 class="text-xs font-bold text-indigo-950">Lezione salvata nel tuo Diario!</h4>
+              <p class="text-[11px] text-slate-500">Per approfondire, usa pure il microfono in basso.</p>
             </div>
           </div>
+          <button onclick="startNewTopic()"
+            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
+            ✨ Nuovo argomento
+          </button>
+        </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button onclick="toggleDeepDiveChat()"
-              class="py-3.5 px-4 rounded-2xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border-2 border-indigo-300 font-bold text-sm flex items-center justify-center gap-2 transition">
-              <span>💬</span>
-              <span>Vuoi approfondire qualcosa su questa lezione?</span>
+        <!-- CHAT DI APPROFONDIMENTO (SI APRE SOLO QUANDO ARIANNA FA DOMANDE) -->
+        <div id="deepDiveContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3">
+          <div id="chatMessages" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="followUpInput" placeholder="Fai una domanda (o parla con il microfono)..."
+              onkeydown="if(event.key==='Enter') sendFollowUpInput()"
+              class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none text-xs font-medium" />
+            <button onclick="sendFollowUpInput()"
+              class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition">
+              Invia
             </button>
-
-            <button onclick="startNewTopic()"
-              class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
-              <span>✨</span>
-              <span>Cambiamo argomento</span>
-            </button>
-          </div>
-
-          <!-- MINI-CHAT DI APPROFONDIMENTO CONTESTUALE -->
-          <div id="deepDiveContainer" class="hidden pt-3 border-t border-slate-100 space-y-3">
-            <div id="chatMessages" class="space-y-2.5 max-h-72 overflow-y-auto pr-1"></div>
-            <div class="flex items-center gap-2">
-              <input type="text" id="followUpInput" placeholder="Scrivi qui la tua domanda su questa lezione (oppure usa il microfono in basso)..."
-                onkeydown="if(event.key==='Enter') sendFollowUpInput()"
-                class="flex-1 px-4 py-3 rounded-2xl border border-indigo-200 focus:border-indigo-500 outline-none text-sm font-medium" />
-              <button onclick="sendFollowUpInput()"
-                class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition">
-                Chiedi 🚀
-              </button>
-            </div>
           </div>
         </div>
 
@@ -419,28 +403,33 @@
     </section>
   </main>
 
-  <!-- BARRA FISSA IN BASSO CON PULSANTE MICROFONO IN GRANDE EVIDENZA -->
-  <div id="floatingMicBar" class="hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-4 px-4">
-    <div class="max-w-md mx-auto flex items-center justify-center">
+  <!-- BARRA FISSA IN BASSO CON MICROFONO INTELLIGENTE -->
+  <div id="floatingMicBar" class="hidden fixed bottom-0 inset-x-0 z-40 pointer-events-none pb-3 px-4">
+    <div class="max-w-xs mx-auto flex flex-col items-center">
+      <!-- FUMETTO DIAGNOSTICA AUDIO -->
+      <div id="micHelpBubble" class="hidden bg-slate-900 text-white text-[11px] font-semibold px-3 py-1.5 rounded-xl shadow-lg mb-2 text-center pointer-events-auto">
+        <span id="micHelpText">Sblocca il microfono cliccando sul lucchetto 🔒 in alto!</span>
+      </div>
+
       <button type="button" id="globalMicBtn" onclick="handleGlobalMic()"
-        class="pointer-events-auto flex items-center gap-3 px-6 py-3.5 rounded-full bg-gradient-to-r from-rose-500 via-pink-600 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-2xl shadow-rose-300/60 border-2 border-white transition transform active:scale-95">
-        <span class="text-xl" id="globalMicIcon">🎙️</span>
+        class="pointer-events-auto flex items-center gap-2 px-5 py-3 rounded-full bg-gradient-to-r from-rose-500 via-pink-600 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white font-extrabold text-xs sm:text-sm shadow-xl border-2 border-white transition transform active:scale-95">
+        <span class="text-lg" id="globalMicIcon">🎙️</span>
         <span id="globalMicLabel">Parla con il Tutor</span>
       </button>
     </div>
   </div>
 
-  <!-- MODALE STORICO LEZIONI SALVATE -->
+  <!-- DIARIO LEZIONI -->
   <div id="historyModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[82vh] flex flex-col shadow-2xl border border-indigo-100 overflow-hidden">
-      <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-indigo-50/50">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[75vh] flex flex-col shadow-xl overflow-hidden border border-indigo-100">
+      <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-indigo-50/50">
         <div>
-          <h3 class="text-lg font-bold text-indigo-950">📚 Le mie lezioni salvate</h3>
-          <p class="text-xs text-slate-500">Clicca su una lezione per ripassarla, rifare il quiz o leggere lo Storybook.</p>
+          <h3 class="text-sm font-bold text-indigo-950">📚 Il mio Diario di Studio</h3>
+          <p class="text-[11px] text-slate-500">Le tue lezioni salvate</p>
         </div>
-        <button onclick="closeHistoryModal()" class="w-8 h-8 rounded-full bg-white text-slate-600 font-bold shadow-sm hover:bg-slate-100">✕</button>
+        <button onclick="closeHistoryModal()" class="w-7 h-7 rounded-full bg-white text-slate-600 font-bold shadow-sm hover:bg-slate-100 text-xs">✕</button>
       </div>
-      <div id="historyList" class="p-5 overflow-y-auto space-y-3 flex-1"></div>
+      <div id="historyList" class="p-4 overflow-y-auto space-y-2 flex-1"></div>
     </div>
   </div>
 
@@ -451,67 +440,30 @@
       "gemini-3-flash-preview"
     ];
 
-    async function callGeminiWithFallback(payload) {
-      let lastError = null;
-      for (const model of GEMINI_MODELS) {
-        try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          const data = await res.json();
-          if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
-            return data.candidates[0].content.parts[0].text;
-          }
-          lastError = new Error(data.error?.message || `Errore su ${model}`);
-          if (res.status === 400 && /API key/i.test(lastError.message)) {
-            throw lastError;
-          }
-        } catch (err) {
-          lastError = err;
-          if (/API key/i.test(err.message)) throw err;
-        }
-      }
-      throw lastError || new Error("Tutti i modelli sono momentaneamente occupati.");
-    }
-
-    // RICERCA IMMAGINE REALE DA WIKIPEDIA / WIKIMEDIA COMMONS (SICURA E GRATUITA)
-    async function fetchWikipediaImage(queryIt, queryEn) {
-      const searchWiki = async (lang, q) => {
-        if (!q) return null;
-        try {
-          const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=700&format=json&origin=*`;
-          const res = await fetch(url);
-          const data = await res.json();
-          const pages = data?.query?.pages;
-          if (!pages) return null;
-          const sorted = Object.values(pages).sort((a, b) => (a.index || 99) - (b.index || 99));
-          const withImg = sorted.find(p => p.thumbnail && p.thumbnail.source && !/\.svg$/i.test(p.thumbnail.source));
-          return withImg ? withImg.thumbnail.source : null;
-        } catch (e) {
-          return null;
-        }
-      };
-
-      return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
-    }
-
     const TUTORS = {
       gufo: {
         name: "Prof. Gufo",
-        personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che usa metafore chiare e fa sentire lo studente capace e intelligente",
-        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><circle cx="50" cy="54" r="34" fill="#7C3AED"/><ellipse cx="50" cy="62" rx="22" ry="20" fill="#EDE9FE"/><polygon points="22,30 32,14 40,28" fill="#6D28D9"/><polygon points="78,30 68,14 60,28" fill="#6D28D9"/><circle cx="38" cy="45" r="11" fill="#FFF" stroke="#4C1D95" stroke-width="2.5"/><circle cx="62" cy="45" r="11" fill="#FFF" stroke="#4C1D95" stroke-width="2.5"/><line x1="49" y1="45" x2="51" y2="45" stroke="#4C1D95" stroke-width="3"/><circle cx="39" cy="45" r="4.5" fill="#1E1B4B"/><circle cx="61" cy="45" r="4.5" fill="#1E1B4B"/><circle cx="40.5" cy="43.5" r="1.5" fill="#FFF"/><circle cx="62.5" cy="43.5" r="1.5" fill="#FFF"/><polygon points="46,52 54,52 50,60" fill="#F59E0B"/><polygon points="28,16 50,8 72,16 50,24" fill="#1E1B4B"/></svg>`
+        img: "gufo.png",
+        fallbackImg: "cfc25d4d3b8c.jpg",
+        personality: "sei un gufo saggio, paziente, affettuoso e incoraggiante, che usa metafore chiare e fa sentire lo studente capace e intelligente"
       },
       robot: {
         name: "Robo-Prof",
-        personality: "sei un robottino simpatico, curioso ed entusiasta che trasforma lo studio in una missione spaziale super divertente",
-        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><line x1="50" y1="10" x2="50" y2="22" stroke="#4F46E5" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="8" r="5" fill="#F43F5E"/><rect x="22" y="22" width="56" height="48" rx="14" fill="#3B82F6"/><rect x="29" y="30" width="42" height="24" rx="8" fill="#0F172A"/><circle cx="40" cy="42" r="5" fill="#38BDF8"/><circle cx="60" cy="42" r="5" fill="#38BDF8"/><path d="M 41 60 Q 50 66 59 60" stroke="#FFF" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="14" y="38" width="8" height="16" rx="4" fill="#6366F1"/><rect x="78" y="38" width="8" height="16" rx="4" fill="#6366F1"/></svg>`
+        img: "robot.png",
+        fallbackImg: "id-8555-5-image.jpg",
+        personality: "sei un robottino simpatico, curioso ed entusiasta che trasforma lo studio in una missione spaziale super divertente"
       },
       esploratrice: {
         name: "Capitan Leo",
-        personality: "sei un esploratore allegro ed energico che tratta ogni argomento di scuola come una grande scoperta da fare insieme",
-        svg: `<svg viewBox="0 0 100 100" class="w-16 h-16"><circle cx="50" cy="54" r="30" fill="#FBBF24"/><path d="M 16 40 Q 50 26 84 40 L 76 24 Q 50 16 24 24 Z" fill="#D97706"/><ellipse cx="50" cy="40" rx="36" ry="6" fill="#B45309"/><circle cx="40" cy="52" r="4" fill="#1E293B"/><circle cx="60" cy="52" r="4" fill="#1E293B"/><path d="M 40 65 Q 50 74 60 65" stroke="#92400E" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="33" cy="60" r="4" fill="#F87171" opacity="0.6"/><circle cx="67" cy="60" r="4" fill="#F87171" opacity="0.6"/></svg>`
+        img: "leo.png",
+        fallbackImg: "7e8fca3e-c8be-53d4-898a-dbfcde1a8843.jpg",
+        personality: "sei un esploratore allegro ed energico che tratta ogni argomento di scuola come una grande scoperta da fare insieme"
+      },
+      sofia: {
+        name: "Maestra Sofia",
+        img: "sofia.png",
+        fallbackImg: "9638f4-2-copy.jpg",
+        personality: "sei una maestra giovane, dolce, sorridente e molto incoraggiante, che spiega con pazienza ed entusiasmo"
       }
     };
 
@@ -537,6 +489,46 @@
     let recognition = null;
     let isRecording = false;
     let italianVoices = [];
+
+    async function callGeminiWithFallback(payload) {
+      let lastError = null;
+      for (const model of GEMINI_MODELS) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (res.ok && data.candidates?.[0]?.content?.parts?.[0]?.text) {
+            return data.candidates[0].content.parts[0].text;
+          }
+          lastError = new Error(data.error?.message || `Errore su ${model}`);
+          if (res.status === 400 && /API key/i.test(lastError.message)) throw lastError;
+        } catch (err) {
+          lastError = err;
+          if (/API key/i.test(err.message)) throw err;
+        }
+      }
+      throw lastError || new Error("Tutti i modelli sono momentaneamente occupati.");
+    }
+
+    async function fetchWikipediaImage(queryIt, queryEn) {
+      const searchWiki = async (lang, q) => {
+        if (!q) return null;
+        try {
+          const url = `https://${lang}.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=3&prop=pageimages&piprop=thumbnail&pithumbsize=700&format=json&origin=*`;
+          const res = await fetch(url);
+          const data = await res.json();
+          const pages = data?.query?.pages;
+          if (!pages) return null;
+          const sorted = Object.values(pages).sort((a, b) => (a.index || 99) - (b.index || 99));
+          const withImg = sorted.find(p => p.thumbnail && p.thumbnail.source && !/\.svg$/i.test(p.thumbnail.source));
+          return withImg ? withImg.thumbnail.source : null;
+        } catch (e) { return null; }
+      };
+      return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
+    }
 
     function populateVoices() {
       if (!('speechSynthesis' in window)) return;
@@ -572,15 +564,9 @@
 
     (function initApp() {
       const saved = localStorage.getItem("aiuto_compiti_v2");
-      const oldSaved = localStorage.getItem("aiuto_compiti_profile");
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed, imageBase64: null, currentLesson: null };
-        } catch (e) {}
-      } else if (oldSaved) {
-        try {
-          const parsed = JSON.parse(oldSaved);
           state = { ...state, ...parsed, imageBase64: null, currentLesson: null };
         } catch (e) {}
       }
@@ -612,13 +598,6 @@
     function updateStatsUI() {
       document.getElementById("starsCount").textContent = state.stars || 0;
       document.getElementById("historyCountBadge").textContent = (state.history || []).length;
-      const lvlBadge = document.getElementById("studentLevelBadge");
-      if (lvlBadge) {
-        if (state.stars >= 30) lvlBadge.textContent = "👑 Genio dello Studio";
-        else if (state.stars >= 15) lvlBadge.textContent = "🚀 Esploratore Esperto";
-        else if (state.stars >= 5) lvlBadge.textContent = "⭐ Studente Brillante";
-        else lvlBadge.textContent = "🌱 Apprendista";
-      }
     }
 
     function selectTutor(tutorKey) {
@@ -653,14 +632,11 @@
       const tempRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.96;
       const prevURI = state.selectedVoiceURI;
       const prevRate = state.voiceRate;
-      const prevEnabled = state.voiceEnabled;
       state.selectedVoiceURI = tempURI;
       state.voiceRate = tempRate;
-      state.voiceEnabled = true;
       speakText("Ciao! Questa è la mia voce. Insieme studieremo in modo chiaro e divertente!");
       state.selectedVoiceURI = prevURI;
       state.voiceRate = prevRate;
-      state.voiceEnabled = prevEnabled;
     }
 
     function saveSetup() {
@@ -668,7 +644,7 @@
       const grade = document.getElementById("studentGradeInput").value;
       const apiKey = document.getElementById("apiKeyInput").value.trim();
       if (!name) return alert("Inserisci il nome dello studente!");
-      if (!apiKey || !apiKey.startsWith("AIza")) return alert("Inserisci una chiave API valida (inizia con AIza...).");
+      if (!apiKey || !apiKey.startsWith("AIza")) return alert("Inserisci una chiave API valida.");
 
       state.name = name;
       state.grade = grade;
@@ -687,26 +663,16 @@
       document.getElementById("floatingMicBar").classList.remove("hidden");
 
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
-      document.getElementById("tutorAvatarContainer").innerHTML = tutorObj.svg;
+      const imgEl = document.getElementById("tutorAvatarImg");
+      imgEl.src = tutorObj.img;
+      imgEl.onerror = () => { imgEl.src = tutorObj.fallbackImg; };
+
       document.getElementById("tutorNameBadge").textContent = tutorObj.name;
       document.getElementById("studentGradeBadge").textContent = state.grade;
       document.getElementById("headerSubtitle").textContent = `Tutor di ${state.name} • ${state.grade}`;
       document.getElementById("tutorSpeechBubble").textContent =
-        `Ciao ${state.name}! Sono ${tutorObj.name}. Premi il microfono rosa qui in basso per parlarmi, oppure scatta una foto al libro!`;
-      updateVoiceUI();
+        `Ciao ${state.name}! Sono ${tutorObj.name}. Dimmi cosa dobbiamo studiare o fai una foto al libro!`;
       updateStatsUI();
-    }
-
-    function toggleAutoVoice() {
-      state.voiceEnabled = !state.voiceEnabled;
-      if (!state.voiceEnabled) window.speechSynthesis.cancel();
-      updateVoiceUI();
-      persistProfile();
-    }
-
-    function updateVoiceUI() {
-      document.getElementById("voiceIcon").textContent = state.voiceEnabled ? "🔊" : "🔇";
-      document.getElementById("voiceLabel").textContent = state.voiceEnabled ? "Voce ON" : "Voce OFF";
     }
 
     function speakText(text) {
@@ -728,10 +694,7 @@
         window.speechSynthesis.cancel();
         return;
       }
-      const prev = state.voiceEnabled;
-      state.voiceEnabled = true;
       speakText(`${state.currentLesson.titolo}. ${state.currentLesson.spiegazione}`);
-      state.voiceEnabled = prev;
     }
 
     function initSpeechRecognition() {
@@ -747,10 +710,10 @@
 
       recognition.onstart = () => {
         isRecording = true;
-        const btn = document.getElementById("globalMicBtn");
-        btn.classList.add("recording-pulse");
+        document.getElementById("globalMicBtn").classList.add("recording-pulse");
         document.getElementById("globalMicIcon").textContent = "🔴";
         document.getElementById("globalMicLabel").textContent = "Ti ascolto... parla pure!";
+        hideMicBubble();
       };
 
       recognition.onresult = (e) => {
@@ -764,17 +727,29 @@
         }
       };
 
-      recognition.onerror = () => stopRecordingUI();
+      recognition.onerror = (e) => {
+        stopRecordingUI();
+        if (e.error === 'not-allowed') {
+          showMicBubble("Permesso bloccato! Clicca sul lucchetto 🔒 in alto a sinistra e attiva il microfono.");
+        } else if (e.error === 'no-speech') {
+          showMicBubble("Non ho sentito nulla, riprova parlando vicino al microfono!");
+        }
+      };
+
       recognition.onend = () => stopRecordingUI();
     }
 
     function handleGlobalMic() {
-      if (!recognition) return alert("Il tuo browser non supporta il microfono vocale. Usa Google Chrome!");
+      if (!recognition) return alert("Il tuo browser non supporta il microfono vocale. Usa Google Chrome o Edge!");
       if (isRecording) {
         recognition.stop();
       } else {
         window.speechSynthesis.cancel();
-        recognition.start();
+        try {
+          recognition.start();
+        } catch(e) {
+          showMicBubble("Il microfono è occupato o non concesso. Controlla le impostazioni 🔒.");
+        }
       }
     }
 
@@ -785,6 +760,17 @@
       document.getElementById("globalMicIcon").textContent = "🎙️";
       document.getElementById("globalMicLabel").textContent =
         state.currentLesson ? "Fai una domanda a voce" : "Parla con il Tutor";
+    }
+
+    function showMicBubble(text) {
+      const bub = document.getElementById("micHelpBubble");
+      document.getElementById("micHelpText").textContent = text;
+      bub.classList.remove("hidden");
+      setTimeout(() => bub.classList.add("hidden"), 5000);
+    }
+
+    function hideMicBubble() {
+      document.getElementById("micHelpBubble").classList.add("hidden");
     }
 
     function handleImageUpload(event) {
@@ -818,12 +804,11 @@
       document.getElementById("imagePreviewContainer").classList.add("hidden");
     }
 
-    // GENERAZIONE LEZIONE PRINCIPALE CON FALLBACK AUTOMATICO
     async function generateLesson() {
       const topic = document.getElementById("topicInput").value.trim();
       const subject = document.getElementById("subjectSelect").value;
       if (!topic && !state.imageBase64) {
-        return alert("Scrivi un argomento, premi il microfono rosa in basso oppure carica una foto del libro!");
+        return alert("Scrivi un argomento, premi il microfono in basso o scatta una foto al libro!");
       }
 
       window.speechSynthesis.cancel();
@@ -832,18 +817,18 @@
       document.getElementById("generateBtn").disabled = true;
 
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
-      const systemPrompt = `Sei ${tutorObj.name}: ${tutorObj.personality}. Stai aiutando ${state.name} (${state.grade}) in ${subject}.
-Usa un linguaggio chiaro, coinvolgente e adatto alla ${state.grade}. Non svolgere gli esercizi al posto suo, guida al ragionamento; se è teoria, spiegala in modo semplice e memorabile.
-Restituisci SOLO un oggetto JSON valido con questa struttura:
+      const systemPrompt = `Sei ${tutorObj.name}: ${tutorObj.personality}. Aiuti ${state.name} (${state.grade}) in ${subject}.
+Spiega in modo chiaro, avvincente e adatto alla 5ª elementare.
+Restituisci SOLO JSON valido:
 {
-  "saluto_tutor": "Frase calorosa di incoraggiamento a ${state.name}",
-  "titolo": "Titolo chiaro e accattivante dell'argomento",
-  "spiegazione": "Spiegazione completa ma facile da capire, divisa in 2 o 3 paragrafi separati da \\n\\n con esempi concreti.",
+  "saluto_tutor": "Frase calorosa di incoraggiamento",
+  "titolo": "Titolo accattivante",
+  "spiegazione": "Spiegazione in 2 o 3 paragrafi facili da capire con esempi concreti.",
   "parole_chiave": [
-    {"termine": "Concetto 1", "definizione": "Spiegazione in 1 frase brevissima"},
-    {"termine": "Concetto 2", "definizione": "Spiegazione in 1 frase brevissima"},
-    {"termine": "Concetto 3", "definizione": "Spiegazione in 1 frase brevissima"},
-    {"termine": "Concetto 4", "definizione": "Spiegazione in 1 frase brevissima"}
+    {"termine": "Concetto 1", "definizione": "Spiegazione in 1 frase"},
+    {"termine": "Concetto 2", "definizione": "Spiegazione in 1 frase"},
+    {"termine": "Concetto 3", "definizione": "Spiegazione in 1 frase"},
+    {"termine": "Concetto 4", "definizione": "Spiegazione in 1 frase"}
   ],
   "quiz": [
     {"domanda": "Domanda 1", "opzioni": ["A", "B", "C"], "indice_corretta": 0, "spiegazione_risposta": "Bravo! Perché..."},
@@ -854,7 +839,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
 
       const parts = [
         { text: systemPrompt },
-        { text: topic ? `Richiesta dello studente: ${topic}` : `Spiega questa pagina del libro di ${subject}.` }
+        { text: topic ? `Richiesta: ${topic}` : `Spiega questa pagina di ${subject}.` }
       ];
       if (state.imageBase64) {
         parts.push({ inlineData: { mimeType: state.imageMimeType, data: state.imageBase64 } });
@@ -881,7 +866,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
 
         renderLesson(lessonData);
       } catch (err) {
-        alert(`Ops! Problema: ${err.message}\nControlla la chiave API in ⚙️.`);
+        alert(`Ops! Problema: ${err.message}\nControlla la chiave API.`);
       } finally {
         document.getElementById("loadingBox").classList.add("hidden");
         document.getElementById("generateBtn").disabled = false;
@@ -889,6 +874,7 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
     }
 
     function renderLesson(lesson) {
+      document.getElementById("inputCard").classList.add("hidden"); // Nascondi box iniziale!
       document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor;
       document.getElementById("lessonTitle").textContent = lesson.titolo;
       document.getElementById("globalMicLabel").textContent = "Fai una domanda a voce";
@@ -915,8 +901,8 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       ];
       (lesson.parole_chiave || []).forEach((item, i) => {
         const card = document.createElement("div");
-        card.className = `p-4 rounded-2xl border ${colors[i % colors.length]}`;
-        card.innerHTML = `<div class="font-extrabold text-sm mb-1">🔑 ${item.termine}</div><div class="text-xs opacity-90">${item.definizione}</div>`;
+        card.className = `p-3 rounded-xl border ${colors[i % colors.length]}`;
+        card.innerHTML = `<div class="font-extrabold text-xs mb-0.5">🔑 ${item.termine}</div><div class="text-[11px] opacity-90">${item.definizione}</div>`;
         kw.appendChild(card);
       });
 
@@ -927,16 +913,16 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       qc.innerHTML = "";
       (lesson.quiz || []).forEach((q, qIdx) => {
         const qBox = document.createElement("div");
-        qBox.className = "p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3";
-        qBox.innerHTML = `<p class="font-bold text-slate-800 text-sm sm:text-base">${qIdx + 1}. ${q.domanda}</p>`;
+        qBox.className = "p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5";
+        qBox.innerHTML = `<p class="font-bold text-slate-800 text-xs sm:text-sm">${qIdx + 1}. ${q.domanda}</p>`;
         const optsDiv = document.createElement("div");
-        optsDiv.className = "space-y-2";
+        optsDiv.className = "space-y-1.5";
         const fb = document.createElement("p");
-        fb.className = "hidden text-xs font-bold p-3 rounded-xl";
+        fb.className = "hidden text-xs font-bold p-2.5 rounded-xl";
 
         q.opzioni.forEach((optText, optIdx) => {
           const btn = document.createElement("button");
-          btn.className = "w-full text-left px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-sm font-semibold transition";
+          btn.className = "w-full text-left px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-semibold transition";
           btn.textContent = optText;
           btn.onclick = () => {
             if (qBox.dataset.answered === "true") return;
@@ -951,12 +937,12 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
               state.stars = (state.stars || 0) + 1;
               persistProfile();
               fb.textContent = `🎉 (+1 ⭐) ${q.spiegazione_risposta}`;
-              fb.className = "text-xs font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
+              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
               speakText("Bravissimo! Risposta esatta!");
             } else {
               btn.classList.add("bg-rose-100", "border-rose-400", "text-rose-900");
               fb.textContent = `💡 Quasi! ${q.spiegazione_risposta}`;
-              fb.className = "text-xs font-bold p-3 rounded-xl bg-amber-50 text-amber-900 border border-amber-200";
+              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200";
             }
             updateQuizScoreBadge();
           };
@@ -978,17 +964,17 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
     }
 
     function switchTab(tabName) {
-      ["spiegazione", "mappa", "quiz", "storybook"].forEach(t => {
+      ["spiegazione", "quiz", "storybook"].forEach(t => {
         const btn = document.getElementById(`tab-${t}`);
         const panel = document.getElementById(`panel-${t}`);
         if (t === tabName) {
           btn.classList.add("tab-active");
-          btn.classList.remove("text-slate-600", "hover:bg-slate-50", "text-purple-700", "bg-purple-50/70");
+          btn.classList.remove("text-slate-600", "hover:bg-slate-50", "text-purple-700", "bg-purple-50/60");
           panel.classList.remove("hidden");
         } else {
           btn.classList.remove("tab-active");
           if (t === "storybook") {
-            btn.classList.add("text-purple-700", "bg-purple-50/70");
+            btn.classList.add("text-purple-700", "bg-purple-50/60");
           } else {
             btn.classList.add("text-slate-600", "hover:bg-slate-50");
           }
@@ -997,7 +983,6 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       });
     }
 
-    // STORYBOOK CON IMMAGINI REALI DA WIKIPEDIA / WIKIMEDIA COMMONS
     async function openStorybookTab() {
       switchTab("storybook");
       if (!state.currentLesson) return;
@@ -1011,41 +996,17 @@ Restituisci SOLO un oggetto JSON valido con questa struttura:
       document.getElementById("storybookLoading").classList.remove("hidden");
       document.getElementById("storybookReader").classList.add("hidden");
 
-      const prompt = `Trasforma l'argomento "${state.currentLesson.titolo}" (materia: ${state.currentLesson.materia}) in un piccolo Storybook illustrato di 4 pagine per ${state.name} (${state.grade}).
-Ogni pagina deve raccontare una tappa della storia in modo avvincente e semplice (3-4 frasi).
-Per ogni pagina indica anche i termini esatti di un soggetto storico, geografico, artistico o scientifico reale da cercare su Wikipedia per mostrare una vera foto o quadro (es. "Napoleone Bonaparte", "Battaglia di Waterloo", "Isola di Sant'Elena", "Piramide di Cheope").
-Restituisci SOLO un JSON valido:
+      const prompt = `Trasforma "${state.currentLesson.titolo}" in un piccolo Storybook illustrato di 4 pagine per ${state.name} (${state.grade}).
+Ogni pagina deve raccontare una tappa in modo avvincente (3-4 frasi).
+Indica i termini di un soggetto reale da cercare su Wikipedia per una foto o dipinto storico/geografico.
+Restituisci SOLO JSON valido:
 {
-  "titolo_storia": "Titolo avventuroso della storia",
+  "titolo_storia": "Titolo avventuroso",
   "pagine": [
-    {
-      "titolo_pagina": "Capitolo 1...",
-      "testo": "Testo narrativo della pagina 1...",
-      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
-      "cerca_wiki_en": "Exact Wikipedia subject in English",
-      "didascalia": "Breve didascalia dell'immagine"
-    },
-    {
-      "titolo_pagina": "Capitolo 2...",
-      "testo": "Testo narrativo della pagina 2...",
-      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
-      "cerca_wiki_en": "Exact Wikipedia subject in English",
-      "didascalia": "Breve didascalia dell'immagine"
-    },
-    {
-      "titolo_pagina": "Capitolo 3...",
-      "testo": "Testo narrativo della pagina 3...",
-      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
-      "cerca_wiki_en": "Exact Wikipedia subject in English",
-      "didascalia": "Breve didascalia dell'immagine"
-    },
-    {
-      "titolo_pagina": "Capitolo 4...",
-      "testo": "Testo narrativo della pagina 4...",
-      "cerca_wiki_it": "Nome soggetto Wikipedia italiano",
-      "cerca_wiki_en": "Exact Wikipedia subject in English",
-      "didascalia": "Breve didascalia dell'immagine"
-    }
+    {"titolo_pagina": "Capitolo 1...", "testo": "Testo...", "cerca_wiki_it": "Soggetto IT", "cerca_wiki_en": "Subject EN", "didascalia": "Didascalia"},
+    {"titolo_pagina": "Capitolo 2...", "testo": "Testo...", "cerca_wiki_it": "Soggetto IT", "cerca_wiki_en": "Subject EN", "didascalia": "Didascalia"},
+    {"titolo_pagina": "Capitolo 3...", "testo": "Testo...", "cerca_wiki_it": "Soggetto IT", "cerca_wiki_en": "Subject EN", "didascalia": "Didascalia"},
+    {"titolo_pagina": "Capitolo 4...", "testo": "Testo...", "cerca_wiki_it": "Soggetto IT", "cerca_wiki_en": "Subject EN", "didascalia": "Didascalia"}
   ]
 }`;
 
@@ -1057,7 +1018,6 @@ Restituisci SOLO un JSON valido:
 
         const storyData = JSON.parse(rawText);
 
-        // Recupera in parallelo le 4 immagini reali da Wikipedia
         await Promise.all(
           (storyData.pagine || []).map(async (page) => {
             page.imageUrl = await fetchWikipediaImage(page.cerca_wiki_it, page.cerca_wiki_en);
@@ -1074,7 +1034,7 @@ Restituisci SOLO un JSON valido:
         state.currentStoryPage = 0;
         renderStoryPage();
       } catch (e) {
-        alert("Non sono riuscito a creare lo Storybook adesso, riprova tra un attimo!");
+        alert("Riprova tra un attimo per lo Storybook!");
       } finally {
         document.getElementById("storybookLoading").classList.add("hidden");
       }
@@ -1100,9 +1060,9 @@ Restituisci SOLO un JSON valido:
         illBox.innerHTML = `<img src="${page.imageUrl}" alt="${page.titolo_pagina}" class="w-full h-full object-contain bg-slate-900/5" />`;
       } else {
         illBox.innerHTML = `
-          <div class="text-center p-4">
-            <span class="text-5xl block mb-2">📖✨</span>
-            <span class="text-xs font-bold text-slate-500">${page.cerca_wiki_it || sb.titolo_storia}</span>
+          <div class="text-center p-3">
+            <span class="text-4xl block mb-1">📖✨</span>
+            <span class="text-[10px] font-bold text-slate-400">${page.cerca_wiki_it || sb.titolo_storia}</span>
           </div>`;
       }
 
@@ -1114,8 +1074,8 @@ Restituisci SOLO un JSON valido:
       sb.pagine.forEach((_, idx) => {
         const d = document.createElement("span");
         d.className = idx === state.currentStoryPage
-          ? "w-3 h-3 rounded-full bg-amber-500 transition-all"
-          : "w-2 h-2 rounded-full bg-amber-200";
+          ? "w-2.5 h-2.5 rounded-full bg-amber-500 transition-all"
+          : "w-1.5 h-1.5 rounded-full bg-amber-200";
         dots.appendChild(d);
       });
 
@@ -1134,29 +1094,31 @@ Restituisci SOLO un JSON valido:
     function readCurrentStoryPage() {
       const page = state.currentLesson?.storybook?.pagine?.[state.currentStoryPage];
       if (!page) return;
-      const prev = state.voiceEnabled;
-      state.voiceEnabled = true;
       speakText(`${page.titolo_pagina}. ${page.testo}`);
-      state.voiceEnabled = prev;
+    }
+
+    function showToast() {
+      const toast = document.getElementById("toastNotification");
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 6000);
     }
 
     function openOfficialGeminiStorybook() {
       if (!state.currentLesson) return;
       const prompt = `Crea uno storybook illustrato in italiano su "${state.currentLesson.titolo}" (${state.currentLesson.materia}), raccontato in modo avvincente e chiaro per ${state.name} (${state.grade}).`;
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(prompt).catch(() => {});
+        navigator.clipboard.writeText(prompt).then(() => showToast()).catch(() => {});
       }
       window.open(`https://gemini.google.com/gem/storybook`, "_blank");
     }
 
-    // FINE LEZIONE: APPROFONDIMENTO CHAT O CAMBIO ARGOMENTO
     function toggleDeepDiveChat() {
       const box = document.getElementById("deepDiveContainer");
       box.classList.remove("hidden");
       const inp = document.getElementById("followUpInput");
       inp.focus();
       if (document.getElementById("chatMessages").children.length === 0) {
-        appendChatBubble("tutor", `Dimmi pure ${state.name}! Cosa vuoi approfondire su "${state.currentLesson.titolo}"? Puoi scrivermi o premere il microfono rosa qui sotto.`);
+        appendChatBubble("tutor", `Dimmi pure ${state.name}! Cosa vuoi approfondire su "${state.currentLesson.titolo}"?`);
         speakText(`Dimmi pure ${state.name}! Cosa vuoi approfondire su questo argomento?`);
       }
     }
@@ -1173,9 +1135,9 @@ Restituisci SOLO un JSON valido:
       const container = document.getElementById("chatMessages");
       const div = document.createElement("div");
       if (sender === "user") {
-        div.className = "ml-auto max-w-[85%] p-3 rounded-2xl rounded-br-sm bg-indigo-600 text-white text-xs sm:text-sm font-semibold";
+        div.className = "ml-auto max-w-[85%] p-2.5 rounded-xl rounded-br-sm bg-indigo-600 text-white text-xs font-semibold";
       } else {
-        div.className = "mr-auto max-w-[90%] p-3.5 rounded-2xl rounded-bl-sm bg-indigo-50 border border-indigo-100 text-slate-800 text-xs sm:text-sm leading-relaxed";
+        div.className = "mr-auto max-w-[90%] p-3 rounded-xl rounded-bl-sm bg-indigo-50 border border-indigo-100 text-slate-800 text-xs leading-relaxed";
       }
       div.textContent = text;
       container.appendChild(div);
@@ -1187,7 +1149,7 @@ Restituisci SOLO un JSON valido:
       if (!state.currentLesson) return;
       document.getElementById("deepDiveContainer").classList.remove("hidden");
       appendChatBubble("user", question);
-      const thinkingBubble = appendChatBubble("tutor", "Sto pensando alla risposta migliore... 🤔");
+      const thinkingBubble = appendChatBubble("tutor", "Sto pensando... 🤔");
 
       try {
         const prompt = `Sei ${TUTORS[state.tutor].name} e aiuti ${state.name} (${state.grade}) sull'argomento "${state.currentLesson.titolo}".
@@ -1199,7 +1161,7 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
         thinkingBubble.textContent = ans;
         speakText(ans);
       } catch (e) {
-        thinkingBubble.textContent = "Non sono riuscito a rispondere adesso, riprova tra un attimo!";
+        thinkingBubble.textContent = "Riprova tra un attimo!";
       }
     }
 
@@ -1209,35 +1171,36 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
       state.currentLessonId = null;
       clearImage();
       document.getElementById("topicInput").value = "";
+      document.getElementById("inputCard").classList.remove("hidden"); // Torna visibile box iniziale!
       document.getElementById("lessonResult").classList.add("hidden");
       document.getElementById("globalMicLabel").textContent = "Parla con il Tutor";
 
+      const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("tutorSpeechBubble").textContent =
-        `Perfetto ${state.name}! La lezione precedente è salvata nel tuo diario 📚. Qual è il prossimo argomento che studiamo?`;
+        `Perfetto ${state.name}! Lezione salvata nel Diario 📚. Cosa studiamo adesso?`;
       window.scrollTo({ top: 0, behavior: "smooth" });
       speakText(`Perfetto ${state.name}! Qual è il prossimo argomento che studiamo?`);
     }
 
-    // STORICO LEZIONI SALVATE
     function openHistoryModal() {
       const list = document.getElementById("historyList");
       list.innerHTML = "";
       if (!state.history || state.history.length === 0) {
-        list.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Non hai ancora salvato lezioni. Inizia studiando un argomento!</div>`;
+        list.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Ancora nessuna lezione nel Diario.</div>`;
       } else {
         state.history.forEach(item => {
           const row = document.createElement("div");
-          row.className = "p-4 rounded-2xl border border-slate-200 hover:border-indigo-400 bg-slate-50/60 hover:bg-indigo-50/40 flex items-center justify-between gap-3 cursor-pointer transition";
+          row.className = "p-3 rounded-xl border border-slate-100 hover:border-indigo-300 bg-slate-50 hover:bg-indigo-50/30 flex items-center justify-between gap-3 cursor-pointer transition";
           row.innerHTML = `
             <div>
-              <div class="flex items-center gap-2 mb-0.5">
-                <span class="px-2 py-0.5 rounded-md bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">${item.materia || "Studio"}</span>
-                <span class="text-[11px] text-slate-400 font-semibold">${item.data || ""}</span>
-                ${item.storybook ? `<span class="text-[10px] font-bold text-amber-700">📖 Storybook</span>` : ""}
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold">${item.materia || "Studio"}</span>
+                <span class="text-[9px] text-slate-400">${item.data || ""}</span>
+                ${item.storybook ? `<span class="text-[9px] font-bold text-amber-700">📖 Storybook</span>` : ""}
               </div>
-              <div class="font-bold text-slate-800 text-sm">${item.titolo}</div>
+              <div class="font-bold text-slate-800 text-xs">${item.titolo}</div>
             </div>
-            <span class="text-indigo-600 font-bold text-xs shrink-0">Apri ➡️</span>
+            <span class="text-indigo-600 font-bold text-[11px] shrink-0">Apri ➡️</span>
           `;
           row.onclick = () => {
             state.currentLesson = item;
