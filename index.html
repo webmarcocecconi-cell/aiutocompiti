@@ -184,13 +184,22 @@
           </div>
         </div>
 
-        <!-- CHIAVE API -->
+        <!-- CHIAVE API CON OCCHIO MOSTRA/NASCONDI -->
         <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5">
           <label class="block text-xs font-extrabold text-amber-900 uppercase mb-1">
             🔑 Chiave API Google AI Studio (gratuita)
           </label>
-          <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave AIza..."
-            class="w-full px-3 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-500 outline-none text-xs font-mono" />
+          <div class="relative flex items-center">
+            <input type="password" id="apiKeyInput" placeholder="Incolla qui la chiave AQ.... o AIza..."
+              class="w-full pl-3 pr-10 py-2 rounded-xl border border-amber-300 bg-white focus:border-amber-500 outline-none text-xs font-mono" />
+            <button type="button" onclick="toggleApiKeyVisibility()" id="toggleKeyBtn" title="Mostra o nascondi chiave"
+              class="absolute right-2 px-1.5 py-1 rounded-lg text-amber-800 hover:bg-amber-100 text-sm transition">
+              👁️
+            </button>
+          </div>
+          <p class="text-[10px] text-amber-800/80 mt-1">
+            Supporta sia le nuove chiavi <b>AQ....</b> che le chiavi <b>AIza...</b>
+          </p>
         </div>
 
         <button onclick="saveSetup()"
@@ -563,7 +572,23 @@
     let speechAbortToken = 0;
     const ttsAudioCache = new Map();
 
-    // Sblocca l'audio su smartphone/tablet durante il tocco utente
+    function isValidApiKeyFormat(key) {
+      if (!key) return false;
+      return key.startsWith("AIza") || key.startsWith("AQ.") || key.length >= 28;
+    }
+
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById("apiKeyInput");
+      const btn = document.getElementById("toggleKeyBtn");
+      if (inp.type === "password") {
+        inp.type = "text";
+        btn.textContent = "🙈";
+      } else {
+        inp.type = "password";
+        btn.textContent = "👁️";
+      }
+    }
+
     function unlockAudioOnGesture() {
       if ('speechSynthesis' in window) {
         try {
@@ -576,9 +601,10 @@
 
     async function callGeminiWithFallback(payload) {
       let lastError = null;
+      const encodedKey = encodeURIComponent(state.apiKey);
       for (const model of GEMINI_MODELS) {
         try {
-          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`, {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodedKey}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(payload)
@@ -681,12 +707,13 @@
         }
       };
 
+      const encodedKey = encodeURIComponent(state.apiKey);
       for (const model of TTS_MODELS) {
         try {
           const controller = new AbortController();
           const timeoutId = setTimeout(() => controller.abort(), 9000);
           const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.apiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodedKey}`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -771,7 +798,6 @@
       return (await searchWiki("it", queryIt)) || (await searchWiki("en", queryEn)) || null;
     }
 
-    // POPOLAMENTO E PRIORITÀ VOCI (GOOGLE ITALIANO E VOCI NATURALI IN CIMA)
     function populateVoices() {
       if (!('speechSynthesis' in window)) return;
       const voices = window.speechSynthesis.getVoices();
@@ -1085,9 +1111,13 @@
       if (isRecording && recognition) recognition.stop();
       stopAllSpeech();
       populateVoices();
+      const keyInp = document.getElementById("apiKeyInput");
+      keyInp.type = "password";
+      document.getElementById("toggleKeyBtn").textContent = "👁️";
+
       document.getElementById("studentNameInput").value = state.name || "";
       document.getElementById("studentGradeInput").value = state.grade || "5ª Elementare";
-      document.getElementById("apiKeyInput").value = state.apiKey || "";
+      keyInp.value = state.apiKey || "";
       document.getElementById("voiceEngineSelect").value = state.voiceEngine || "browser";
       document.getElementById("voiceSelect").value = state.selectedVoiceURI || "";
       document.getElementById("voiceRateSelect").value = String(state.voiceRate || 0.98);
@@ -1102,7 +1132,7 @@
       const tempEngine = document.getElementById("voiceEngineSelect").value;
       const tempURI = document.getElementById("voiceSelect").value;
       const tempRate = parseFloat(document.getElementById("voiceRateSelect").value) || 0.98;
-      const tempKey = document.getElementById("apiKeyInput").value.trim();
+      const tempKey = document.getElementById("apiKeyInput").value.replace(/\s+/g, "");
 
       const prevEngine = state.voiceEngine;
       const prevURI = state.selectedVoiceURI;
@@ -1129,9 +1159,11 @@
     function saveSetup() {
       const name = document.getElementById("studentNameInput").value.trim();
       const grade = document.getElementById("studentGradeInput").value;
-      const apiKey = document.getElementById("apiKeyInput").value.trim();
+      const apiKey = document.getElementById("apiKeyInput").value.replace(/\s+/g, "");
       if (!name) return alert("Inserisci il nome dello studente!");
-      if (!apiKey || !apiKey.startsWith("AIza")) return alert("Inserisci una chiave API valida.");
+      if (!isValidApiKeyFormat(apiKey)) {
+        return alert("Inserisci una chiave API valida (inizia con AQ.... oppure AIza...).");
+      }
 
       state.name = name;
       state.grade = grade;
