@@ -1,4 +1,8 @@
-<!DOCTYPE html>
+import re
+import subprocess
+import shutil
+
+html_content = r'''<!DOCTYPE html>
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
@@ -22,8 +26,13 @@
       70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(225, 29, 72, 0); }
       100% { transform: scale(0.98); box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
     }
+    @keyframes quizEnter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
     .avatar-float { animation: float 3.2s ease-in-out infinite; }
     .recording-pulse { animation: pulse-ring 1.4s infinite; }
+    .quiz-card-enter { animation: quizEnter 0.28s ease-out both; }
     .tab-active {
       background-color: #4F46E5;
       color: white;
@@ -32,6 +41,118 @@
     ::-webkit-scrollbar { width: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #C7D2FE; border-radius: 999px; }
+
+    /* Connettori Mappa Concettuale */
+    .concept-tree-branches {
+      position: relative;
+    }
+    @media (min-width: 640px) {
+      .concept-tree-branches::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 25%;
+        right: 25%;
+        height: 2px;
+        background-color: #818CF8;
+        border-radius: 999px;
+      }
+      .concept-branch-node {
+        position: relative;
+        padding-top: 18px;
+      }
+      .concept-branch-node::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 2px;
+        height: 18px;
+        transform: translateX(-50%);
+        background-color: #818CF8;
+      }
+    }
+
+    /* Stampa / Salvataggio PDF pulito della sola Mappa Concettuale */
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        min-height: auto !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #toastNotification,
+      header,
+      main,
+      #tutorSwitcherModal,
+      #historyModal,
+      #conceptMapActions {
+        display: none !important;
+      }
+      #conceptMapModal {
+        position: static !important;
+        display: block !important;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        backdrop-filter: none !important;
+      }
+      #conceptMapDialog {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      #conceptMapPrintArea {
+        overflow: visible !important;
+        padding: 0 !important;
+        max-height: none !important;
+      }
+      .concept-tree-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 14px !important;
+      }
+      .concept-tree-branches::before {
+        content: "" !important;
+        display: block !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 25% !important;
+        right: 25% !important;
+        height: 2px !important;
+        background-color: #818CF8 !important;
+      }
+      .concept-branch-node {
+        position: relative !important;
+        padding-top: 18px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .concept-branch-node::before {
+        content: "" !important;
+        position: absolute !important;
+        top: 0 !important;
+        left: 50% !important;
+        width: 2px !important;
+        height: 18px !important;
+        transform: translateX(-50%) !important;
+        background-color: #818CF8 !important;
+      }
+      .print-avoid-break {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+    }
   </style>
 </head>
 <body class="text-slate-800 antialiased selection:bg-indigo-200">
@@ -234,7 +355,7 @@
             </span>
           </div>
 
-          <!-- FUMETTO DI CIÒ CHE HA DETTO ARIANNA -->
+          <!-- FUMETTO DI CIÒ CHE HA DETTO LO STUDENTE -->
           <div id="studentVoiceEcho" class="hidden mb-1.5 inline-block px-2.5 py-0.5 rounded-xl bg-slate-100 text-slate-600 text-[11px] font-semibold italic max-w-full truncate">
           </div>
 
@@ -304,62 +425,91 @@
         <h3 class="text-sm font-bold text-indigo-950">Sto preparando la lezione su misura per te...</h3>
       </div>
 
-      <!-- RISULTATO LEZIONE (3 SCHEDE PULITE) -->
+      <!-- RISULTATO LEZIONE (3 SCHEDE AD ALTO CONTRASTO) -->
       <div id="lessonResult" class="hidden space-y-4">
 
         <!-- 3 SCHEDE -->
-        <div class="bg-white p-1 rounded-xl shadow-sm border border-indigo-100 grid grid-cols-3 gap-1">
+        <div class="bg-white p-1.5 rounded-xl shadow-sm border border-indigo-100 grid grid-cols-3 gap-1.5">
           <button onclick="switchTab('spiegazione')" id="tab-spiegazione"
-            class="tab-active py-2 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1">
+            class="tab-active py-2.5 px-2 rounded-lg font-bold text-xs transition flex items-center justify-center gap-1.5">
             <span>📖</span> <span>Spiegazione</span>
           </button>
           <button onclick="switchTab('quiz')" id="tab-quiz"
-            class="py-2 rounded-lg font-bold text-xs text-slate-600 hover:bg-slate-50 transition flex items-center justify-center gap-1">
-            <span>🎯</span> <span>Allenamento & Quiz</span>
+            class="py-2.5 px-2 rounded-lg font-bold text-xs text-amber-900 bg-amber-50 border border-amber-200/80 hover:bg-amber-100 transition flex items-center justify-center gap-1.5">
+            <span>🎯</span> <span>Quiz</span>
           </button>
           <button onclick="openStorybookTab()" id="tab-storybook"
-            class="py-2 rounded-lg font-bold text-xs text-purple-700 bg-purple-50/60 hover:bg-purple-100 transition flex items-center justify-center gap-1">
+            class="py-2.5 px-2 rounded-lg font-bold text-xs text-purple-800 bg-purple-50 border border-purple-200/80 hover:bg-purple-100 transition flex items-center justify-center gap-1.5">
             <span>✨</span> <span>Storybook</span>
           </button>
         </div>
 
-        <!-- SCHEDA 1: SPIEGAZIONE -->
+        <!-- SCHEDA 1: SPIEGAZIONE (SEMPRE APERTA E LEGGIBILE) -->
         <div id="panel-spiegazione" class="bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-4">
           <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
             <h2 id="lessonTitle" class="text-lg font-bold text-indigo-950">Titolo Lezione</h2>
             <button onclick="readCurrentExplanation()" id="readExplainBtn"
-              class="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-xs transition">
+              class="shrink-0 flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 text-indigo-800 font-bold text-xs transition">
               <span>🔊</span> <span>Ascolta</span>
             </button>
           </div>
           <div id="explanationContent" class="text-slate-700 text-sm sm:text-base leading-relaxed space-y-3"></div>
 
-          <!-- SUGGERIMENTI RAPIDI -->
-          <div class="pt-2.5 border-t border-slate-100 flex flex-wrap gap-2">
+          <!-- SUGGERIMENTI RAPIDI CHAT + PASSO SUCCESSIVO QUIZ -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
             <button onclick="askFollowUp('Puoi farmi un esempio ancora più semplice della vita di tutti i giorni?')"
-              class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
+              class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition">
               💡 Esempio pratico
             </button>
-            <button onclick="askFollowUp('Quali sono le cose fondamentali che chiede la maestra all’interrogazione?')"
-              class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
+            <button id="quickAskTeacherBtn" onclick="askTeacherQuestion()"
+              class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition">
               🎓 Cosa chiede la maestra?
+            </button>
+            <button type="button" onclick="goToQuizFromExplanation()"
+              class="sm:ml-auto px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm shadow-indigo-200 flex items-center gap-1.5 transition">
+              <span>🎯</span> <span>Fai il Quiz</span> <span>→</span>
             </button>
           </div>
         </div>
 
-        <!-- SCHEDA 2: ALLENAMENTO & QUIZ (UNITI) -->
+        <!-- SCHEDA 2: QUIZ PROGRESSIVO (PRIMA LE DOMANDE, SOTTO LE PAROLE CHIAVE) -->
         <div id="panel-quiz" class="hidden bg-white rounded-2xl p-5 shadow-sm border border-indigo-100 space-y-5">
-          <div>
-            <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider mb-2.5">🔑 Parole Chiave da ricordare</h3>
-            <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          <div class="space-y-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider">🎯 Mettiti alla prova!</h3>
+                <p id="quizLevelSubtitle" class="text-[11px] text-slate-500 font-semibold mt-0.5">Livello 1 di 4 • Sblocca nuove domande man mano che avanzi</p>
+              </div>
+              <span id="quizScoreBadge" class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">0 / 0 corrette</span>
+            </div>
+
+            <div id="quizContainer" class="space-y-4"></div>
+
+            <!-- BLOCCO CONTINUA IL QUIZ / DIFFICOLTÀ CRESCENTE -->
+            <div id="quizProgressBox" class="pt-2 space-y-2.5">
+              <div id="quizErrorMsg" class="hidden text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 px-3.5 py-2.5 rounded-xl"></div>
+
+              <div id="quizNextLevelCard" class="p-4 rounded-2xl bg-gradient-to-r from-indigo-50 via-purple-50 to-amber-50 border border-indigo-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <p id="quizNextLevelTitle" class="text-xs font-extrabold text-indigo-950">Vuoi continuare ad allenarti?</p>
+                  <p id="quizNextLevelDesc" class="text-[11px] text-slate-600 mt-0.5">Sblocca altre 3 domande a difficoltà superiore.</p>
+                </div>
+                <button type="button" id="loadMoreQuizBtn" onclick="generateMoreQuiz()"
+                  class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-extrabold shadow-sm transition flex items-center justify-center gap-1.5">
+                  <span>🚀</span> <span>Continua il Quiz (+3)</span>
+                </button>
+              </div>
+
+              <div id="quizCompleteBanner" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-1">
+                <p class="text-sm font-extrabold text-emerald-900">🏆 Percorso completo! Hai sbloccato tutti i 4 livelli (12 domande).</p>
+                <p class="text-xs text-emerald-700">Ottimo allenamento su questo argomento! Quando vuoi puoi salvare la Mappa concettuale qui sotto.</p>
+              </div>
+            </div>
           </div>
 
-          <div class="border-t border-slate-100 pt-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider">🎯 Mettiti alla prova!</h3>
-              <span id="quizScoreBadge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold">0 / 3 corrette</span>
-            </div>
-            <div id="quizContainer" class="space-y-4"></div>
+          <div class="border-t border-slate-100 pt-4">
+            <h3 class="text-sm font-extrabold text-indigo-950 uppercase tracking-wider mb-2.5">🔑 Parole Chiave da ricordare</h3>
+            <div id="keywordsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
         </div>
 
@@ -417,10 +567,10 @@
           </div>
         </div>
 
-        <!-- CHAT DI APPROFONDIMENTO -->
+        <!-- CHAT DI APPROFONDIMENTO (SENZA TAGLIO INTERNO) -->
         <div id="deepDiveContainer" class="hidden bg-white rounded-2xl p-4 shadow-sm border border-indigo-100 space-y-3">
-          <div id="chatMessages" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
-          <div class="flex items-center gap-2">
+          <div id="chatMessages" class="space-y-2.5 pr-0.5"></div>
+          <div class="flex items-center gap-2 pt-1">
             <input type="text" id="followUpInput" placeholder="Scrivi una domanda o usa il microfono in alto..."
               onkeydown="if(event.key==='Enter') sendFollowUpInput()"
               class="flex-1 px-3 py-2 rounded-xl border border-indigo-200 focus:border-indigo-500 outline-none text-xs font-medium" />
@@ -440,10 +590,16 @@
               <p class="text-[11px] text-slate-500">Premi il microfono in alto per fare altre domande.</p>
             </div>
           </div>
-          <button onclick="startNewTopic()"
-            class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
-            ✨ Nuovo argomento
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openConceptMap()"
+              class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+              <span>🗺️</span> <span>Mappa concettuale</span>
+            </button>
+            <button type="button" onclick="startNewTopic()"
+              class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
+              ✨ Nuovo argomento
+            </button>
+          </div>
         </div>
 
       </div>
@@ -481,6 +637,29 @@
     </div>
   </div>
 
+  <!-- MODALE MAPPA CONCETTUALE (HTML/CSS PURO + STAMPA/PDF) -->
+  <div id="conceptMapModal" onclick="if(event.target===this) closeConceptMap()"
+    class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div id="conceptMapDialog" class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-indigo-100">
+      <div id="conceptMapActions" class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-indigo-50/60">
+        <div>
+          <h3 class="text-sm sm:text-base font-bold text-indigo-950">🗺️ Mappa concettuale</h3>
+          <p class="text-[11px] text-slate-500">Pronta da stampare o salvare come PDF sul dispositivo</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printConceptMap()"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-sm transition flex items-center gap-1.5">
+            <span>🖨️</span> <span>Stampa / Salva PDF</span>
+          </button>
+          <button type="button" onclick="closeConceptMap()"
+            class="w-8 h-8 rounded-full bg-white text-slate-600 font-bold shadow-sm hover:bg-slate-100 text-xs transition">✕</button>
+        </div>
+      </div>
+
+      <div id="conceptMapPrintArea" class="p-5 sm:p-7 overflow-y-auto flex-1 bg-white"></div>
+    </div>
+  </div>
+
   <script>
     const GEMINI_MODELS = [
       "gemini-3.5-flash-lite",
@@ -493,6 +672,42 @@
       "gemini-2.5-flash-preview-tts",
       "gemini-3.1-flash-tts-preview"
     ];
+
+    const QUIZ_LEVELS = [
+      {
+        level: 1,
+        label: "Base",
+        stars: 1,
+        pillClass: "bg-emerald-100 text-emerald-800 border-emerald-200",
+        dividerClass: "bg-emerald-50 border-emerald-200 text-emerald-900",
+        desc: "Verifica diretta dei concetti principali della spiegazione."
+      },
+      {
+        level: 2,
+        label: "Intermedio",
+        stars: 1,
+        pillClass: "bg-sky-100 text-sky-800 border-sky-200",
+        dividerClass: "bg-sky-50 border-sky-200 text-sky-900",
+        desc: "Date, luoghi, cause ed effetti e parole chiave della lezione."
+      },
+      {
+        level: 3,
+        label: "Difficile",
+        stars: 2,
+        pillClass: "bg-amber-100 text-amber-900 border-amber-200",
+        dividerClass: "bg-amber-50 border-amber-200 text-amber-900",
+        desc: "Ragionamento, collegamenti e qualche piccolo trabocchetto."
+      },
+      {
+        level: 4,
+        label: "Interrogazione / Bonus",
+        stars: 2,
+        pillClass: "bg-purple-100 text-purple-800 border-purple-200",
+        dividerClass: "bg-purple-50 border-purple-200 text-purple-900",
+        desc: "Domande di sintesi finale come in una vera interrogazione."
+      }
+    ];
+    const MAX_QUIZ_QUESTIONS = 12;
 
     const TUTORS = {
       gufo: {
@@ -571,6 +786,43 @@
     let currentAudioEl = null;
     let speechAbortToken = 0;
     const ttsAudioCache = new Map();
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function parseGeminiJson(rawText) {
+      const cleaned = String(rawText || "")
+        .trim()
+        .replace(/^```(?:json)?\s*/i, "")
+        .replace(/```\s*$/, "")
+        .trim();
+      return JSON.parse(cleaned);
+    }
+
+    function isMediaGrade() {
+      return /media/i.test(state.grade || "");
+    }
+
+    function updateTeacherButtonLabel() {
+      const btn = document.getElementById("quickAskTeacherBtn");
+      if (!btn) return;
+      btn.textContent = isMediaGrade()
+        ? "🎓 Cosa chiedono all'interrogazione?"
+        : "🎓 Cosa chiede la maestra?";
+    }
+
+    function askTeacherQuestion() {
+      const question = isMediaGrade()
+        ? "Quali sono le cose fondamentali che chiedono i professori all'interrogazione?"
+        : "Quali sono le cose fondamentali che chiede la maestra all'interrogazione?";
+      askFollowUp(question);
+    }
 
     function isValidApiKeyFormat(key) {
       if (!key) return false;
@@ -994,18 +1246,20 @@
     })();
 
     function persistProfile() {
-      localStorage.setItem("aiuto_compiti_v2", JSON.stringify({
-        name: state.name,
-        grade: state.grade,
-        tutor: state.tutor,
-        apiKey: state.apiKey,
-        voiceEnabled: state.voiceEnabled,
-        voiceEngine: state.voiceEngine,
-        selectedVoiceURI: state.selectedVoiceURI,
-        voiceRate: state.voiceRate,
-        stars: state.stars,
-        history: state.history
-      }));
+      try {
+        localStorage.setItem("aiuto_compiti_v2", JSON.stringify({
+          name: state.name,
+          grade: state.grade,
+          tutor: state.tutor,
+          apiKey: state.apiKey,
+          voiceEnabled: state.voiceEnabled,
+          voiceEngine: state.voiceEngine,
+          selectedVoiceURI: state.selectedVoiceURI,
+          voiceRate: state.voiceRate,
+          stars: state.stars,
+          history: state.history
+        }));
+      } catch (e) {}
       updateStatsUI();
     }
 
@@ -1184,6 +1438,7 @@
       const tutorObj = TUTORS[state.tutor] || TUTORS.gufo;
       document.getElementById("studentGradeBadge").textContent = state.grade;
       document.getElementById("headerSubtitle").textContent = `Tutor di ${state.name} • ${state.grade}`;
+      updateTeacherButtonLabel();
       renderTutorBanner(`Ciao ${state.name}! Sono ${tutorObj.name}. Premi il microfono per salutarmi o dimmi che compiti abbiamo!`);
       updateStatsUI();
     }
@@ -1296,7 +1551,7 @@ Restituisci SOLO JSON valido:
           generationConfig: { temperature: 0.7, responseMimeType: "application/json" }
         });
 
-        const reply = JSON.parse(rawText);
+        const reply = parseGeminiJson(rawText);
         const spoken = reply.risposta_vocale || `Ciao ${state.name}! Dimmi pure cosa studiamo oggi insieme!`;
 
         state.voiceChatHistory.push(`${tutorObj.name}: "${spoken}"`);
@@ -1466,11 +1721,16 @@ Restituisci SOLO JSON valido:
           generationConfig: { temperature: 0.5, responseMimeType: "application/json" }
         });
 
-        const lessonData = JSON.parse(rawText);
+        const lessonData = parseGeminiJson(rawText);
         lessonData.materia = subject;
         lessonData.data = new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
         lessonData.id = Date.now();
         lessonData.storybook = null;
+        lessonData.quiz = getValidQuizItems(lessonData.quiz).map(q => ({
+          ...q,
+          livello: 1,
+          stelle: 1
+        }));
 
         state.currentLesson = lessonData;
         state.currentLessonId = lessonData.id;
@@ -1488,18 +1748,271 @@ Restituisci SOLO JSON valido:
       }
     }
 
+    function getValidQuizItems(quizArray) {
+      if (!Array.isArray(quizArray)) return [];
+      return quizArray
+        .filter(q => q && typeof q.domanda === "string" && Array.isArray(q.opzioni) && q.opzioni.length > 0)
+        .map((q, idx) => {
+          const parsedIdx = Number.isInteger(q.indice_corretta) ? q.indice_corretta : parseInt(q.indice_corretta, 10);
+          const safeCorrect = (!isNaN(parsedIdx) && parsedIdx >= 0 && parsedIdx < q.opzioni.length) ? parsedIdx : 0;
+          const level = q.livello ? Math.min(4, Math.max(1, parseInt(q.livello, 10) || 1)) : Math.min(4, Math.floor(idx / 3) + 1);
+          const meta = getQuizLevelMeta(level);
+          return {
+            domanda: q.domanda,
+            opzioni: q.opzioni.map(o => String(o)),
+            indice_corretta: safeCorrect,
+            spiegazione_risposta: q.spiegazione_risposta || "Continua così!",
+            livello: level,
+            stelle: q.stelle ? Math.max(1, parseInt(q.stelle, 10) || meta.stars) : meta.stars
+          };
+        });
+    }
+
+    function getQuizLevelMeta(levelNum) {
+      return QUIZ_LEVELS.find(l => l.level === levelNum) || QUIZ_LEVELS[0];
+    }
+
+    function renderQuizGroupHeader(levelMeta) {
+      const div = document.createElement("div");
+      div.className = `flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-[11px] font-extrabold ${levelMeta.dividerClass}`;
+      div.innerHTML = `
+        <span>Livello ${levelMeta.level} • ${escapeHtml(levelMeta.label)}</span>
+        <span>+${levelMeta.stars} ⭐ per risposta corretta</span>
+      `;
+      return div;
+    }
+
+    function appendQuizQuestions(items, startIndex, animate = false) {
+      const qc = document.getElementById("quizContainer");
+      let lastLevelRendered = null;
+
+      if (startIndex > 0 && state.currentLesson?.quiz?.length) {
+        const prev = state.currentLesson.quiz[startIndex - 1];
+        if (prev) lastLevelRendered = prev.livello || Math.min(4, Math.floor((startIndex - 1) / 3) + 1);
+      }
+
+      let firstNewNode = null;
+      items.forEach((q, offset) => {
+        const qIdx = startIndex + offset;
+        const levelNum = q.livello || Math.min(4, Math.floor(qIdx / 3) + 1);
+        const meta = getQuizLevelMeta(levelNum);
+        const starsReward = q.stelle || meta.stars;
+
+        if (levelNum !== lastLevelRendered) {
+          const header = renderQuizGroupHeader(meta);
+          if (animate) header.classList.add("quiz-card-enter");
+          qc.appendChild(header);
+          if (!firstNewNode) firstNewNode = header;
+          lastLevelRendered = levelNum;
+        }
+
+        const qBox = document.createElement("div");
+        qBox.className = `p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5${animate ? " quiz-card-enter" : ""}`;
+        qBox.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <p class="font-bold text-slate-800 text-xs sm:text-sm leading-snug">${qIdx + 1}. ${escapeHtml(q.domanda)}</p>
+            <span class="shrink-0 px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${meta.pillClass}">+${starsReward} ⭐</span>
+          </div>
+        `;
+        if (!firstNewNode) firstNewNode = qBox;
+
+        const optsDiv = document.createElement("div");
+        optsDiv.className = "space-y-1.5";
+        const fb = document.createElement("p");
+        fb.className = "hidden text-xs font-bold p-2.5 rounded-xl";
+
+        q.opzioni.forEach((optText, optIdx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-semibold transition";
+          btn.textContent = optText;
+          btn.onclick = () => {
+            if (qBox.dataset.answered === "true") return;
+            qBox.dataset.answered = "true";
+            state.quizAnswered++;
+            optsDiv.querySelectorAll("button").forEach((b, i) => {
+              b.disabled = true;
+              if (i === q.indice_corretta) {
+                b.classList.add("bg-emerald-100", "border-emerald-500", "text-emerald-900");
+              }
+            });
+            if (optIdx === q.indice_corretta) {
+              state.quizScore++;
+              state.stars = (state.stars || 0) + starsReward;
+              persistProfile();
+              fb.textContent = `🎉 (+${starsReward} ⭐) ${q.spiegazione_risposta}`;
+              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
+              speakText("Ottimo lavoro! Risposta esatta!");
+            } else {
+              btn.classList.add("bg-rose-100", "border-rose-400", "text-rose-900");
+              fb.textContent = `💡 Quasi! ${q.spiegazione_risposta}`;
+              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200";
+            }
+            updateQuizScoreBadge();
+            updateQuizContinueUI();
+          };
+          optsDiv.appendChild(btn);
+        });
+
+        qBox.appendChild(optsDiv);
+        qBox.appendChild(fb);
+        qc.appendChild(qBox);
+      });
+
+      return firstNewNode;
+    }
+
+    function updateQuizScoreBadge() {
+      const total = getValidQuizItems(state.currentLesson?.quiz).length;
+      document.getElementById("quizScoreBadge").textContent = `${state.quizScore} / ${total} corrette`;
+    }
+
+    function updateQuizContinueUI() {
+      const items = getValidQuizItems(state.currentLesson?.quiz);
+      const count = items.length;
+      const unlockedLevels = count > 0 ? Math.min(4, Math.ceil(count / 3)) : 0;
+      const subtitle = document.getElementById("quizLevelSubtitle");
+      const nextCard = document.getElementById("quizNextLevelCard");
+      const nextTitle = document.getElementById("quizNextLevelTitle");
+      const nextDesc = document.getElementById("quizNextLevelDesc");
+      const btn = document.getElementById("loadMoreQuizBtn");
+      const doneBanner = document.getElementById("quizCompleteBanner");
+
+      if (subtitle) {
+        subtitle.textContent = count > 0
+          ? `Livello ${unlockedLevels} di 4 sbloccato • ${count} / ${MAX_QUIZ_QUESTIONS} domande disponibili`
+          : "Nessuna domanda disponibile per questa lezione";
+      }
+
+      if (count === 0) {
+        nextCard.classList.add("hidden");
+        doneBanner.classList.add("hidden");
+        return;
+      }
+
+      if (count >= MAX_QUIZ_QUESTIONS) {
+        nextCard.classList.add("hidden");
+        doneBanner.classList.remove("hidden");
+        return;
+      }
+
+      doneBanner.classList.add("hidden");
+      nextCard.classList.remove("hidden");
+      const nextLevelNum = Math.min(4, unlockedLevels + 1);
+      const nextMeta = getQuizLevelMeta(nextLevelNum);
+      const allCurrentAnswered = state.quizAnswered >= count;
+
+      nextTitle.textContent = allCurrentAnswered
+        ? `Bravo! Passa al Livello ${nextMeta.level}: ${nextMeta.label}`
+        : `Vuoi più domande? Prossimo: Livello ${nextMeta.level} (${nextMeta.label})`;
+      nextDesc.textContent = `${nextMeta.desc} (+${nextMeta.stars} ⭐ per risposta esatta)`;
+      btn.innerHTML = `<span>🚀</span> <span>Continua il Quiz (+3)</span>`;
+    }
+
+    async function generateMoreQuiz() {
+      if (!state.currentLesson) return;
+      const currentItems = getValidQuizItems(state.currentLesson.quiz);
+      if (currentItems.length >= MAX_QUIZ_QUESTIONS) {
+        updateQuizContinueUI();
+        return;
+      }
+
+      const remaining = MAX_QUIZ_QUESTIONS - currentItems.length;
+      const toGenerate = Math.min(3, remaining);
+      const nextLevelNum = Math.min(4, Math.floor(currentItems.length / 3) + 1);
+      const nextMeta = getQuizLevelMeta(nextLevelNum);
+      const btn = document.getElementById("loadMoreQuizBtn");
+      const errBox = document.getElementById("quizErrorMsg");
+
+      errBox.classList.add("hidden");
+      errBox.textContent = "";
+      btn.disabled = true;
+      btn.innerHTML = `<span>⏳</span> <span>Creo ${toGenerate} domande...</span>`;
+
+      const existingQuestions = currentItems.map((q, i) => `${i + 1}. ${q.domanda}`).join("\n");
+      const keywordsText = (state.currentLesson.parole_chiave || [])
+        .map(k => `- ${k.termine}: ${k.definizione}`)
+        .join("\n");
+
+      const prompt = `Sei un tutor scolastico per ${state.name} (${state.grade}).
+Argomento della lezione: "${state.currentLesson.titolo}" (${state.currentLesson.materia || "Studio"}).
+Testo spiegato allo studente:
+${state.currentLesson.spiegazione}
+
+Parole chiave:
+${keywordsText}
+
+Domande GIÀ FATTE (NON ripeterle e NON fare varianti quasi identiche!):
+${existingQuestions}
+
+Genera ESATTAMENTE ${toGenerate} NUOVE domande a risposta multipla in italiano di difficoltà **Livello ${nextMeta.level} — ${nextMeta.label}**.
+Obiettivo didattico del livello: ${nextMeta.desc}
+Ogni domanda deve essere coerente con la lezione e adatta alla ${state.grade}, con 3 opzioni chiare di cui esattamente 1 corretta.
+Restituisci SOLO JSON valido:
+{
+  "nuove_domande": [
+    {"domanda": "...", "opzioni": ["Opzione A", "Opzione B", "Opzione C"], "indice_corretta": 0, "spiegazione_risposta": "Spiegazione breve e incoraggiante."}
+  ]
+}`;
+
+      try {
+        const rawText = await callGeminiWithFallback({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.65, responseMimeType: "application/json" }
+        });
+
+        const parsed = parseGeminiJson(rawText);
+        const rawBatch = Array.isArray(parsed.nuove_domande) ? parsed.nuove_domande : (Array.isArray(parsed.quiz) ? parsed.quiz : []);
+        const newItems = getValidQuizItems(rawBatch)
+          .slice(0, toGenerate)
+          .map(q => ({
+            ...q,
+            livello: nextMeta.level,
+            stelle: nextMeta.stars
+          }));
+
+        if (newItems.length === 0) {
+          throw new Error("Non sono riuscito a generare nuove domande valide.");
+        }
+
+        const startIndex = currentItems.length;
+        state.currentLesson.quiz = [...currentItems, ...newItems];
+
+        const histIdx = state.history.findIndex(item => item.id === state.currentLessonId);
+        if (histIdx !== -1) {
+          state.history[histIdx].quiz = state.currentLesson.quiz;
+        }
+        persistProfile();
+
+        const firstNewEl = appendQuizQuestions(newItems, startIndex, true);
+        updateQuizScoreBadge();
+        updateQuizContinueUI();
+        if (firstNewEl) {
+          firstNewEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      } catch (err) {
+        errBox.textContent = `Ops, non sono riuscito ad aggiungere le nuove domande (${err.message}). Riprova tra un attimo!`;
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+        updateQuizContinueUI();
+      }
+    }
+
     function renderLesson(lesson) {
       document.getElementById("inputCard").classList.add("hidden");
       showStudentEcho("");
-      document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor;
-      document.getElementById("lessonTitle").textContent = lesson.titolo;
+      document.getElementById("tutorSpeechBubble").textContent = lesson.saluto_tutor || "";
+      document.getElementById("lessonTitle").textContent = lesson.titolo || "Lezione";
       document.getElementById("globalMicLabel").textContent = "Fai una domanda a voce";
       document.getElementById("chatMessages").innerHTML = "";
       document.getElementById("deepDiveContainer").classList.add("hidden");
+      document.getElementById("quizErrorMsg").classList.add("hidden");
+      updateTeacherButtonLabel();
 
       const exp = document.getElementById("explanationContent");
       exp.innerHTML = "";
-      lesson.spiegazione.split("\n\n").forEach(p => {
+      String(lesson.spiegazione || "").split(/\n+/).forEach(p => {
         if (p.trim()) {
           const el = document.createElement("p");
           el.textContent = p.trim();
@@ -1518,65 +2031,36 @@ Restituisci SOLO JSON valido:
       (lesson.parole_chiave || []).forEach((item, i) => {
         const card = document.createElement("div");
         card.className = `p-3 rounded-xl border ${colors[i % colors.length]}`;
-        card.innerHTML = `<div class="font-extrabold text-xs mb-0.5">🔑 ${item.termine}</div><div class="text-[11px] opacity-90">${item.definizione}</div>`;
+        card.innerHTML = `<div class="font-extrabold text-xs mb-0.5">🔑 ${escapeHtml(item.termine)}</div><div class="text-[11px] opacity-90">${escapeHtml(item.definizione)}</div>`;
         kw.appendChild(card);
       });
 
       state.quizScore = 0;
       state.quizAnswered = 0;
-      updateQuizScoreBadge();
+      const validQuiz = getValidQuizItems(lesson.quiz);
+      lesson.quiz = validQuiz;
+
       const qc = document.getElementById("quizContainer");
       qc.innerHTML = "";
-      (lesson.quiz || []).forEach((q, qIdx) => {
-        const qBox = document.createElement("div");
-        qBox.className = "p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5";
-        qBox.innerHTML = `<p class="font-bold text-slate-800 text-xs sm:text-sm">${qIdx + 1}. ${q.domanda}</p>`;
-        const optsDiv = document.createElement("div");
-        optsDiv.className = "space-y-1.5";
-        const fb = document.createElement("p");
-        fb.className = "hidden text-xs font-bold p-2.5 rounded-xl";
-
-        q.opzioni.forEach((optText, optIdx) => {
-          const btn = document.createElement("button");
-          btn.className = "w-full text-left px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:border-indigo-400 text-xs font-semibold transition";
-          btn.textContent = optText;
-          btn.onclick = () => {
-            if (qBox.dataset.answered === "true") return;
-            qBox.dataset.answered = "true";
-            state.quizAnswered++;
-            optsDiv.querySelectorAll("button").forEach((b, i) => {
-              b.disabled = true;
-              if (i === q.indice_corretta) b.classList.add("bg-emerald-100", "border-emerald-500", "text-emerald-900");
-            });
-            if (optIdx === q.indice_corretta) {
-              state.quizScore++;
-              state.stars = (state.stars || 0) + 1;
-              persistProfile();
-              fb.textContent = `🎉 (+1 ⭐) ${q.spiegazione_risposta}`;
-              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200";
-              speakText("Bravissima! Risposta esatta!");
-            } else {
-              btn.classList.add("bg-rose-100", "border-rose-400", "text-rose-900");
-              fb.textContent = `💡 Quasi! ${q.spiegazione_risposta}`;
-              fb.className = "text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200";
-            }
-            updateQuizScoreBadge();
-          };
-          optsDiv.appendChild(btn);
-        });
-        qBox.appendChild(optsDiv);
-        qBox.appendChild(fb);
-        qc.appendChild(qBox);
-      });
+      if (validQuiz.length === 0) {
+        qc.innerHTML = `<p class="text-xs text-slate-500 italic">Nessuna domanda generata per questa lezione. Prova a rigenerarla!</p>`;
+      } else {
+        appendQuizQuestions(validQuiz, 0, false);
+      }
+      updateQuizScoreBadge();
+      updateQuizContinueUI();
 
       document.getElementById("lessonResult").classList.remove("hidden");
       switchTab("spiegazione");
-      speakText(`${lesson.saluto_tutor}. ${lesson.spiegazione}`);
+      speakText(`${lesson.saluto_tutor || ""}. ${lesson.spiegazione || ""}`);
     }
 
-    function updateQuizScoreBadge() {
-      const total = state.currentLesson?.quiz?.length || 3;
-      document.getElementById("quizScoreBadge").textContent = `${state.quizScore} / ${total} corrette`;
+    function goToQuizFromExplanation() {
+      switchTab("quiz");
+      const tabEl = document.getElementById("tab-quiz");
+      if (tabEl) {
+        tabEl.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
 
     function switchTab(tabName) {
@@ -1585,18 +2069,122 @@ Restituisci SOLO JSON valido:
         const panel = document.getElementById(`panel-${t}`);
         if (t === tabName) {
           btn.classList.add("tab-active");
-          btn.classList.remove("text-slate-600", "hover:bg-slate-50", "text-purple-700", "bg-purple-50/60");
+          btn.classList.remove(
+            "text-slate-600", "hover:bg-slate-50",
+            "text-amber-900", "bg-amber-50", "border", "border-amber-200/80", "hover:bg-amber-100",
+            "text-purple-800", "bg-purple-50", "border-purple-200/80", "hover:bg-purple-100"
+          );
           panel.classList.remove("hidden");
         } else {
           btn.classList.remove("tab-active");
           if (t === "storybook") {
-            btn.classList.add("text-purple-700", "bg-purple-50/60");
+            btn.classList.add("text-purple-800", "bg-purple-50", "border", "border-purple-200/80", "hover:bg-purple-100");
+          } else if (t === "quiz") {
+            btn.classList.add("text-amber-900", "bg-amber-50", "border", "border-amber-200/80", "hover:bg-amber-100");
           } else {
             btn.classList.add("text-slate-600", "hover:bg-slate-50");
           }
           panel.classList.add("hidden");
         }
       });
+    }
+
+    function openConceptMap() {
+      const lesson = state.currentLesson;
+      if (!lesson) return;
+
+      const area = document.getElementById("conceptMapPrintArea");
+      const palette = [
+        { bg: "bg-amber-50", border: "border-amber-300", badge: "bg-amber-200 text-amber-950", title: "text-amber-950" },
+        { bg: "bg-sky-50", border: "border-sky-300", badge: "bg-sky-200 text-sky-950", title: "text-sky-950" },
+        { bg: "bg-emerald-50", border: "border-emerald-300", badge: "bg-emerald-200 text-emerald-950", title: "text-emerald-950" },
+        { bg: "bg-purple-50", border: "border-purple-300", badge: "bg-purple-200 text-purple-950", title: "text-purple-950" }
+      ];
+
+      const keywords = Array.isArray(lesson.parole_chiave) ? lesson.parole_chiave : [];
+      const firstPara = String(lesson.spiegazione || "").split(/\n+/).map(p => p.trim()).find(Boolean) || "";
+      const todayLabel = lesson.data || new Date().toLocaleDateString("it-IT", { day: "2-digit", month: "short" });
+
+      const branchesHtml = keywords.length > 0
+        ? keywords.map((item, idx) => {
+            const c = palette[idx % palette.length];
+            return `
+              <div class="concept-branch-node">
+                <div class="h-full rounded-2xl border-2 ${c.border} ${c.bg} p-4 shadow-sm space-y-1.5">
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-extrabold ${c.badge}">Concetto ${idx + 1}</span>
+                  <h4 class="font-display font-bold text-sm sm:text-base leading-tight ${c.title}">${escapeHtml(item.termine)}</h4>
+                  <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(item.definizione)}</p>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<div class="col-span-2 p-4 rounded-2xl border border-slate-200 bg-slate-50 text-center text-xs text-slate-500">Nessuna parola chiave trovata per questa lezione.</div>`;
+
+      area.innerHTML = `
+        <div class="space-y-4">
+          <!-- INTESTAZIONE SCHEDA -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3 print-avoid-break">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-[11px] font-extrabold uppercase tracking-wide">
+                ${escapeHtml(lesson.materia || "Studio")}
+              </span>
+              <span class="text-xs font-bold text-slate-500">Mappa concettuale</span>
+            </div>
+            <div class="text-[11px] font-semibold text-slate-500">
+              ${escapeHtml(state.name || "Studente")} • ${escapeHtml(state.grade || "")} • ${escapeHtml(todayLabel)}
+            </div>
+          </div>
+
+          <!-- NODO CENTRALE -->
+          <div class="flex flex-col items-center print-avoid-break">
+            <div class="w-full max-w-lg rounded-2xl bg-indigo-600 text-white px-5 py-4 text-center shadow-md border-2 border-indigo-700">
+              <div class="text-[10px] uppercase tracking-widest font-extrabold text-indigo-100 mb-1">Argomento principale</div>
+              <h2 class="font-display text-lg sm:text-xl font-bold leading-snug">${escapeHtml(lesson.titolo)}</h2>
+            </div>
+            <div class="w-0.5 h-6 bg-indigo-400"></div>
+          </div>
+
+          <!-- RAMI CONCETTI CHIAVE (ALBERO 2x2) -->
+          <div class="concept-tree-branches">
+            <div class="concept-tree-grid grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4">
+              ${branchesHtml}
+            </div>
+          </div>
+
+          <!-- SINTESI IN BREVE -->
+          ${firstPara ? `
+            <div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 print-avoid-break">
+              <div class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900 mb-1">📝 In breve</div>
+              <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(firstPara)}</p>
+            </div>
+          ` : ""}
+
+          <!-- PIÈ DI PAGINA -->
+          <div class="pt-3 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 font-semibold">
+            <span>Creata con Aiuto Compiti — Il tuo Tutor Personale</span>
+            <span>Domande quiz sbloccate: ${getValidQuizItems(lesson.quiz).length} / ${MAX_QUIZ_QUESTIONS}</span>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("conceptMapModal").classList.remove("hidden");
+    }
+
+    function closeConceptMap() {
+      document.getElementById("conceptMapModal").classList.add("hidden");
+    }
+
+    function printConceptMap() {
+      const originalTitle = document.title;
+      const safeTopic = String(state.currentLesson?.titolo || "lezione").replace(/[\\/:*?"<>|]+/g, "").trim();
+      document.title = `Mappa concettuale - ${safeTopic}`;
+      const restore = () => {
+        document.title = originalTitle;
+        window.removeEventListener("afterprint", restore);
+      };
+      window.addEventListener("afterprint", restore);
+      window.print();
+      setTimeout(restore, 2000);
     }
 
     async function openStorybookTab() {
@@ -1632,7 +2220,7 @@ Restituisci SOLO JSON valido:
           generationConfig: { temperature: 0.6, responseMimeType: "application/json" }
         });
 
-        const storyData = JSON.parse(rawText);
+        const storyData = parseGeminiJson(rawText);
 
         await Promise.all(
           (storyData.pagine || []).map(async (page) => {
@@ -1673,12 +2261,12 @@ Restituisci SOLO JSON valido:
 
       const illBox = document.getElementById("storyPageIllustration");
       if (page.imageUrl) {
-        illBox.innerHTML = `<img src="${page.imageUrl}" alt="${page.titolo_pagina}" class="w-full h-full object-contain bg-slate-900/5" />`;
+        illBox.innerHTML = `<img src="${escapeHtml(page.imageUrl)}" alt="${escapeHtml(page.titolo_pagina)}" class="w-full h-full object-contain bg-slate-900/5" />`;
       } else {
         illBox.innerHTML = `
           <div class="text-center p-3">
             <span class="text-4xl block mb-1">📖✨</span>
-            <span class="text-[10px] font-bold text-slate-400">${page.cerca_wiki_it || sb.titolo_storia}</span>
+            <span class="text-[10px] font-bold text-slate-400">${escapeHtml(page.cerca_wiki_it || sb.titolo_storia)}</span>
           </div>`;
       }
 
@@ -1750,7 +2338,6 @@ Restituisci SOLO JSON valido:
       }
       div.textContent = text;
       container.appendChild(div);
-      container.scrollTop = container.scrollHeight;
       return div;
     }
 
@@ -1760,6 +2347,7 @@ Restituisci SOLO JSON valido:
       document.getElementById("deepDiveContainer").classList.remove("hidden");
       appendChatBubble("user", question);
       const thinkingBubble = appendChatBubble("tutor", "Sto pensando... 🤔");
+      thinkingBubble.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
       try {
         const prompt = `Sei ${TUTORS[state.tutor].name} e aiuti ${state.name} (${state.grade}) sull'argomento "${state.currentLesson.titolo}".
@@ -1803,16 +2391,18 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
         list.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">Ancora nessuna lezione nel Diario.</div>`;
       } else {
         state.history.forEach(item => {
+          const quizLen = getValidQuizItems(item.quiz).length;
           const row = document.createElement("div");
           row.className = "p-3 rounded-xl border border-slate-100 hover:border-indigo-300 bg-slate-50 hover:bg-indigo-50/30 flex items-center justify-between gap-3 cursor-pointer transition";
           row.innerHTML = `
             <div>
-              <div class="flex items-center gap-1.5 mb-0.5">
-                <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold">${item.materia || "Studio"}</span>
-                <span class="text-[9px] text-slate-400">${item.data || ""}</span>
+              <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[9px] font-extrabold">${escapeHtml(item.materia || "Studio")}</span>
+                <span class="text-[9px] text-slate-400">${escapeHtml(item.data || "")}</span>
+                ${quizLen > 3 ? `<span class="text-[9px] font-bold text-indigo-700">🎯 ${quizLen} quiz</span>` : ""}
                 ${item.storybook ? `<span class="text-[9px] font-bold text-amber-700">📖 Storybook</span>` : ""}
               </div>
-              <div class="font-bold text-slate-800 text-xs">${item.titolo}</div>
+              <div class="font-bold text-slate-800 text-xs">${escapeHtml(item.titolo)}</div>
             </div>
             <span class="text-indigo-600 font-bold text-[11px] shrink-0">Apri ➡️</span>
           `;
@@ -1831,6 +2421,41 @@ Rispondi in massimo 4-5 righe semplici, calorose e chiare a questa domanda: "${q
     function closeHistoryModal() {
       document.getElementById("historyModal").classList.add("hidden");
     }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeConceptMap();
+        closeTutorSwitcher();
+        closeHistoryModal();
+      }
+    });
   </script>
 </body>
 </html>
+'''
+
+with open("index.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+# Verifica presenza di tutti gli ID richiamati via getElementById (esclusi quelli dinamici)
+html_ids = set(re.findall(r'id="([^"]+)"', html_content))
+js_match = re.search(r'<script>(.*)</script>', html_content, re.DOTALL)
+js_code = js_match.group(1)
+js_ids = set(re.findall(r'getElementById\("([^"]+)"\)', js_code))
+
+missing_ids = sorted(js_ids - html_ids)
+print("File scritto: index.html", len(html_content), "caratteri")
+print("ID mancanti:", missing_ids)
+
+# Check JS syntax with node if available
+if shutil.which("node"):
+    with open("_check_tmp.js", "w", encoding="utf-8") as jf:
+        jf.write(js_code)
+    res = subprocess.run(["node", "--check", "_check_tmp.js"], capture_output=True, text=True)
+    print("Node syntax check returncode:", res.returncode)
+    if res.stderr:
+        print("Node stderr:", res.stderr)
+    import os
+    os.remove("_check_tmp.js")
+else:
+    print("Node non disponibile, saltato syntax check JS.")
